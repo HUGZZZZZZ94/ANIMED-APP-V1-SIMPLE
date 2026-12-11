@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Member } from '../data/mock';
 import { profileShareContent, shareProfile } from '../lib/share';
 import { Button, MiniAvatar, Photo } from './ui';
-import { colors, radius } from '../theme';
+import { colors, radius, fonts } from '../theme';
 
 export function SharePreviewSheet({ m, mine = false, visible, onClose }: { m: Member; mine?: boolean; visible: boolean; onClose: () => void }) {
   if (!visible) return null;
@@ -21,7 +21,7 @@ export function SharePreviewSheet({ m, mine = false, visible, onClose }: { m: Me
         contentContainerStyle={{ padding: 20, paddingBottom: 36, gap: 14 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ flex: 1, fontSize: 22, fontWeight: '900' }}>Aperçu du partage</Text>
+          <Text style={{ flex: 1, fontSize: 22, fontFamily: fonts.display }}>Aperçu du partage</Text>
           <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fermer">
             <Ionicons name="close" size={26} color={colors.dark} />
           </Pressable>
@@ -61,7 +61,7 @@ export function SharePreviewSheet({ m, mine = false, visible, onClose }: { m: Me
         </View>
 
         {/* Message et lien envoyés */}
-        <View style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 14, gap: 6 }}>
+        <View style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 14, gap: 6 }}>
           <Text style={{ color: colors.grey, fontSize: 12, fontWeight: '700' }}>MESSAGE</Text>
           <Text style={{ lineHeight: 20 }}>{text}</Text>
           <Text style={{ color: colors.red, fontSize: 12 }} numberOfLines={1}>{url}</Text>

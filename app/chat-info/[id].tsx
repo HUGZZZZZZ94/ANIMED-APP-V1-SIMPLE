@@ -1,5 +1,6 @@
 import { ReactNode, useState } from 'react';
-import { Modal, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../../src/components/TextInput';
 import { Pressable } from '../../src/components/Pressable';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,7 +13,7 @@ import {
   ArticleStatus, articleStatusLabel, articleStatusOf, deleteConversation, isBlocked,
   REPORT_REASONS, reportMember, setArticleStatus, toggleBlock, useStore,
 } from '../../src/lib/store';
-import { colors, radius } from '../../src/theme';
+import { colors, radius, fonts } from '../../src/theme';
 
 // Détails d'une conversation (icône « i » en haut à droite de la messagerie) :
 // le membre et son profil, le statut de l'article (vendeur), signaler, bloquer, supprimer.
@@ -53,10 +54,10 @@ function ChatInfoScreen() {
         onPress={() => router.push(`/member/${m.id}`)}
         accessibilityRole="button"
         accessibilityLabel={`Voir le profil de ${m.name}`}
-        style={({ pressed }) => ({ alignItems: 'center', padding: 20, borderRadius: radius.md, backgroundColor: pressed ? colors.line : colors.white, gap: 6 })}
+        style={({ pressed }) => ({ alignItems: 'center', padding: 20, borderRadius: radius.md, backgroundColor: pressed ? colors.line : colors.white, borderWidth: 1, borderColor: colors.line, gap: 6 })}
       >
         <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: colors.cream, fontSize: 28, fontWeight: '900' }}>{m.name[0]}</Text>
+          <Text style={{ color: colors.cream, fontSize: 28, fontFamily: fonts.display }}>{m.name[0]}</Text>
         </View>
         <Text style={{ fontWeight: '800', fontSize: 18 }}>{m.name}</Text>
         <Text style={{ color: colors.grey }}>{m.reviews ? `★ ${m.rating} (${m.reviews} avis)` : 'Pas encore d’évaluations'}</Text>
@@ -133,7 +134,7 @@ function ChatInfoScreen() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={{ padding: 14, borderRadius: radius.md, backgroundColor: colors.white, gap: 4 }}>
+    <View style={{ padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 4 }}>
       <Text style={{ fontWeight: '700', color: colors.grey, fontSize: 12, marginBottom: 6 }}>{title.toUpperCase()}</Text>
       {children}
     </View>

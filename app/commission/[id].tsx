@@ -6,13 +6,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { memberById } from '../../src/data/mock';
 import { PhotoGallery } from '../../src/components/PhotoGallery';
-import { Badge, Button, SectionHeader, SellerRow } from '../../src/components/ui';
+import { Badge, Button, HomeFallback, SectionHeader, SellerRow } from '../../src/components/ui';
 import { CommissionCard, commissionOffers, CommissionOffer } from '../../src/components/CommissionCard';
 import {
   commissionDetailsOf, commissionsOpen, findService, isVerifiedPro, openCommissionCreators, servicePriceLabel, slotsLabel, useMyCommissions,
 } from '../../src/lib/commissions';
 import { requireAuth, useAuth } from '../../src/lib/auth';
-import { colors, radius } from '../../src/theme';
+import { colors, radius, fonts } from '../../src/theme';
 
 // Ligne « libellé : valeur » (comme sur la fiche article).
 const Line = ({ k, v }: { k: string; v?: string }) => {
@@ -72,6 +72,7 @@ export default function CommissionScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      <HomeFallback />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 }} style={{ backgroundColor: colors.cream }}>
         <View>
           <PhotoGallery photos={s.photos.flatMap((p) => (p.uri ? [p.uri] : []))} tone={s.photos[0]?.tone ?? colors.line} height={320} alt={s.name} />
@@ -87,7 +88,7 @@ export default function CommissionScreen() {
           </View>
         )}
 
-        <Text style={{ fontSize: 22, fontWeight: '900', marginTop: 14 }}>{s.name}</Text>
+        <Text style={{ fontSize: 22, fontFamily: fonts.display, marginTop: 14 }}>{s.name}</Text>
         <Text style={{ fontSize: 22, fontWeight: '800' }}>{price || 'Sur devis'}</Text>
         <Text style={{ color: colors.grey }}>Budget indicatif, à affiner avec {mine ? 'ton client' : creator.name} selon ton projet.</Text>
         {pro && <View style={{ marginTop: 8 }}><Badge label="PROFESSIONNEL" tone="dark" /></View>}
@@ -96,7 +97,7 @@ export default function CommissionScreen() {
         <SellerRow id={creatorId} card />
 
         {/* Détails du service */}
-        <View style={{ marginTop: 14, backgroundColor: colors.white, borderRadius: 12, padding: 12 }}>
+        <View style={{ marginTop: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12 }}>
           <Text style={{ fontWeight: '800', fontSize: 16, marginBottom: 4 }}>Détails du service</Text>
           <Line k="Budget" v={price || 'Sur devis'} />
           <Line k="Délai de réalisation" v={s.delay} />
@@ -106,14 +107,14 @@ export default function CommissionScreen() {
         </View>
 
         {s.description ? (
-          <View style={{ marginTop: 14, backgroundColor: colors.white, borderRadius: 12, padding: 12 }}>
+          <View style={{ marginTop: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12 }}>
             <Text style={{ fontWeight: '800', fontSize: 16, marginBottom: 6 }}>Description</Text>
             <Text style={{ lineHeight: 20 }}>{s.description}</Text>
           </View>
         ) : null}
 
         {/* Comment ça marche (CGU : la prestation et son paiement se règlent directement avec le créateur) */}
-        <View style={{ marginTop: 14, backgroundColor: colors.white, borderRadius: 12, padding: 12, gap: 8 }}>
+        <View style={{ marginTop: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, gap: 8 }}>
           <Text style={{ fontWeight: '800', fontSize: 16 }}>Comment ça marche</Text>
           {[
             'Envoie ta demande : ton projet, tes références, ton budget et ta date.',

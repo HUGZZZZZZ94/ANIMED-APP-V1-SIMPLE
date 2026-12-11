@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ScrollView, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { ScrollView, Text, View, type TextInputInstance } from 'react-native';
+import { TextInput } from '../src/components/TextInput';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Pressable } from '../src/components/Pressable';
@@ -7,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from '../src/components/ui';
 import { SignInOptions } from '../src/components/AuthGate';
 import { goHomeAfterSignIn, signIn } from '../src/lib/auth';
+import { isStrongPassword, isValidEmail, PASSWORD_MAX, PASSWORD_RULES } from '../src/lib/security';
 import { colors, type } from '../src/theme';
 
 // Connexion / inscription (simulées). Ouvert en fenêtre depuis toute action qui demande un compte.
@@ -31,9 +33,12 @@ export default function Auth() {
 
   if (emailMode) {
     // Erreurs affichées une fois le champ quitté (pas pendant la saisie).
-    const emailError = touched.email && !email.includes('@') ? 'Adresse e-mail invalide.' : '';
-    const passwordError = touched.password && password.length < 6 ? `Encore ${6 - password.length} caractère${6 - password.length > 1 ? 's' : ''} minimum.` : '';
-    const ok = email.includes('@') && password.length >= 6;
+    // Inscription : mot de passe robuste (règles CNIL). Connexion : on ne révèle rien sur le compte,
+    // c'est le serveur qui vérifie (et qui limite les tentatives).
+    const emailError = touched.email && !isValidEmail(email) ? 'Adresse e-mail invalide.' : '';
+    const missing = signup ? PASSWORD_RULES.filter((r) => !r.test(password)) : [];
+    const passwordError = touched.password && (signup ? missing.length > 0 : !password) ? (signup ? `Il manque : ${missing.map((r) => r.label.toLowerCase()).join(', ')}.` : 'Saisis ton mot de passe.') : '';
+    const ok = isValidEmail(email) && (signup ? isStrongPassword(password) : password.length > 0);
     const submit = () => { if (!ok) return; signIn('email', email.trim()); close(); };
     return (
       <ScrollView style={{ backgroundColor: colors.cream }} contentContainerStyle={page} keyboardShouldPersistTaps="handled">
@@ -60,7 +65,8 @@ export default function Auth() {
               value={password}
               onChangeText={setPassword}
               onBlur={() => setTouched((t) => ({ ...t, password: true }))}
-              placeholder="Mot de passe (6 caractères minimum)"
+              placeholder={signup ? 'Mot de passe (12 caractères minimum)' : 'Mot de passe'}
+              maxLength={PASSWORD_MAX}
               accessibilityLabel="Mot de passe"
               secureTextEntry={!showPassword}
               autoComplete={signup ? 'new-password' : 'current-password'}

@@ -158,3 +158,9 @@ export function deleteArticle(id: string) {
   set({ ...state, liked: state.liked.filter((x) => x !== id) });
   toast('Annonce supprimée', 'trash-outline');
 }
+
+// Suppression du compte (voir deleteAccount.ts) : j'aime, abonnements et notifications effacés ; mes annonces quittent le catalogue.
+export function purgeSocial(memberId: string) {
+  for (let i = articles.length - 1; i >= 0; i--) if (articles[i].sellerId === memberId) deletedArticles.push(...articles.splice(i, 1));
+  set({ liked: [], followed: [], notifs: [] });
+}

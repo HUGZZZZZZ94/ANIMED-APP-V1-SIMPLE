@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Modal, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from './ui';
-import { colors, radius } from '../theme';
+import { colors, radius, fonts } from '../theme';
 
 // Publication d'une annonce : barre de chargement, puis confirmation avec accès à « Mes annonces ».
 // Mock : la durée simule l'envoi des photos et des informations au serveur.
@@ -43,7 +43,7 @@ export function PublishSheet({ visible, onPublished, onSeeListings, onSellAnothe
               <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="checkmark" size={36} color={colors.cream} />
               </View>
-              <Text style={{ fontSize: 22, fontWeight: '900', textAlign: 'center' }} accessibilityLiveRegion="polite">Ton article est en ligne !</Text>
+              <Text style={{ fontSize: 22, fontFamily: fonts.display, textAlign: 'center' }} accessibilityLiveRegion="polite">Ton article est en ligne !</Text>
               <Text style={{ color: colors.grey, textAlign: 'center' }}>Il est visible par tous les membres ANIMED.</Text>
               <Button label="Voir mes annonces" onPress={onSeeListings} style={{ alignSelf: 'stretch', marginTop: 8 }} />
               <Button label="Vendre un autre article" kind="outline" onPress={onSellAnother} style={{ alignSelf: 'stretch' }} />

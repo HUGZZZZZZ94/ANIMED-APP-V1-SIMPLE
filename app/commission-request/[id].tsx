@@ -1,10 +1,11 @@
 // Formulaire « Demander une commission » : 4 questions simples, envoyées au créateur.
 // Le créateur la retrouve dans Profil › Demandes de commission.
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../../src/components/TextInput';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { memberById } from '../../src/data/mock';
+import { memberById, members } from '../../src/data/mock';
 import { Button, MiniAvatar } from '../../src/components/ui';
 import { SelectField } from '../../src/components/SelectField';
 import { PhotoStrip } from '../../src/components/PhotoPicker';
@@ -97,7 +98,7 @@ function RequestForm({ creatorId, preset }: { creatorId: string; preset?: string
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <ScrollView style={{ backgroundColor: colors.cream }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {/* À qui j'écris */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.white }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
           <MiniAvatar m={creator} size={44} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.grey, fontSize: 12 }}>Demande de commission à</Text>
@@ -142,7 +143,7 @@ function RequestForm({ creatorId, preset }: { creatorId: string; preset?: string
         <Label n={n(3)} text="Ton budget" optional />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <TextInput value={budget} onChangeText={(t) => setBudget(t.replace(/[^\d]/g, '').slice(0, 5))} placeholder="Ex : 80" placeholderTextColor={colors.grey} keyboardType="number-pad" style={[input, { flex: 1 }]} />
-          <Text style={{ fontWeight: '800', fontSize: 16 }}>€</Text>
+          <Text style={{ fontWeight: '800', fontSize: 16, marginRight: 4 }}>€</Text>
         </View>
 
         <Label n={n(4)} text="Pour quand ?" optional />
@@ -151,10 +152,10 @@ function RequestForm({ creatorId, preset }: { creatorId: string; preset?: string
           <TextInput value={convention} onChangeText={setConvention} placeholder="Nom et date de la convention (ex : Japan Expo, juillet)" placeholderTextColor={colors.grey} style={[input, { marginTop: 8 }]} />
         )}
 
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 22, padding: 12, borderRadius: radius.sm, backgroundColor: colors.white }}>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 22, padding: 12, borderRadius: radius.sm, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
           <Ionicons name="information-circle-outline" size={18} color={colors.grey} />
           <Text style={{ flex: 1, color: colors.grey, fontSize: 12, lineHeight: 17 }}>
-            {creator.name} reçoit ta demande et te répond avec un devis. Rien n’est payé tant que vous n’êtes pas d’accord.
+            {creator.name} reçoit ta demande et te répond dans la conversation. Le prix et le paiement se règlent ensuite directement entre vous, en dehors d’ANIMED.
           </Text>
         </View>
         <Button label="Envoyer ma demande" onPress={send} style={{ marginTop: 16, opacity: valid ? 1 : 0.6 }} />
@@ -169,7 +170,16 @@ export default function CommissionRequestScreen() {
     <>
       <Stack.Screen options={{ title: 'Demande de commission' }} />
       <AuthGate icon="color-palette-outline" title="Demander une commission" text="Connecte-toi pour envoyer ta demande au créateur.">
-        <RequestForm creatorId={id} preset={service} />
+        {members.some((m) => m.id === id) ? (
+          <RequestForm creatorId={id} preset={service} />
+        ) : (
+          // Lien invalide (créateur inconnu ou supprimé) : message au lieu d'un plantage.
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8, backgroundColor: colors.cream }}>
+            <Ionicons name="color-palette-outline" size={44} color={colors.grey} />
+            <Text style={{ fontWeight: '800', fontSize: 16, textAlign: 'center' }}>Ce créateur est introuvable</Text>
+            <Button label="Voir les commissions" onPress={() => router.replace('/commissions')} style={{ alignSelf: 'stretch', marginTop: 8 }} />
+          </View>
+        )}
       </AuthGate>
     </>
   );

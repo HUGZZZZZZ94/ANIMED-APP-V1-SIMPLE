@@ -7,7 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { licences, members } from '../../src/data/mock';
 import { ArticleCard, ArticleCarousel, Badge, Button, SectionHeader } from '../../src/components/ui';
-import { colors, radius, type } from '../../src/theme';
+import { colors, radius, type, fonts, outline } from '../../src/theme';
+import { CATEGORIES } from '../../src/lib/categories';
+import { CategoryArt } from '../../src/components/CategoryBadge';
 import { useSocial } from '../../src/lib/social';
 import { useMarketplace } from '../../src/lib/availability';
 import { saveSearch } from '../../src/lib/searchHistory';
@@ -52,7 +54,7 @@ export default function Home() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       {/* Barre du haut : recherche (ouvre l'écran de recherche Articles / Membres) puis licences */}
-      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: colors.cream }}>
+      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: colors.cream }}>
         {/* Logo ANIMED à gauche de la recherche */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Image source={require('../../assets/images/logo-rouge-app.png')} style={{ width: 60, height: 45 }} contentFit="contain" accessibilityLabel="ANIMED, cosplay marketplace" />
@@ -60,18 +62,18 @@ export default function Home() {
           onPress={() => router.push('/search')}
           accessibilityRole="search"
           accessibilityLabel="Rechercher un article ou un membre"
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.white, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 12 }}
+          style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 }, outline]}
         >
-          <Ionicons name="search-outline" size={18} color={colors.grey} />
+          <Ionicons name="search" size={18} color={colors.dark} />
           <Text style={{ color: colors.grey, flex: 1 }} numberOfLines={1}>Rechercher un article ou un membre</Text>
         </Pressable>
         </View>
 
-        <Text style={{ fontWeight: '800', fontSize: 16, marginTop: 12 }}>Explorer par licence</Text>
+        <Text style={{ fontWeight: '800', fontSize: 14, marginTop: 14 }}>Explorer par licence</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, flexGrow: 0, flexShrink: 0 }}>
           {orderedLicences.map((l) => (
             <Pressable key={l} onPress={() => pickLicence(l)} style={{ marginRight: 8 }} accessibilityRole="button" accessibilityLabel={`${l}${myLicences.includes(l) ? ', licence préférée' : ''}`}>
-              <Badge label={myLicences.includes(l) ? `★ ${l.toUpperCase()}` : l.toUpperCase()} tone={myLicences.includes(l) ? 'red' : 'dark'} />
+              <Badge label={myLicences.includes(l) ? `★ ${l}` : l} tone={myLicences.includes(l) ? 'red' : 'cream'} />
             </Pressable>
           ))}
         </ScrollView>
@@ -79,9 +81,29 @@ export default function Home() {
 
       <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         {/* Bandeau d'accueil */}
-        <View style={{ backgroundColor: colors.red, borderRadius: radius.lg, padding: 16 }}>
-          <Text style={[type.heading, { color: colors.cream, fontWeight: '900' }]}>LA MARKETPLACE 100 % COSPLAY</Text>
-          <Text style={{ color: colors.cream, marginTop: 4 }}>Cosplays, perruques, accessoires et patrons de seconde main.</Text>
+        <View style={{ backgroundColor: colors.red, borderRadius: 20, padding: 18, overflow: 'hidden' }}>
+          <Text style={[type.display, { color: colors.cream, fontSize: 28, lineHeight: 30 }]}>Ton costume{'\n'}a déjà servi ?</Text>
+          <Text style={{ color: colors.cream, marginTop: 8, marginBottom: 14, maxWidth: 260, lineHeight: 20 }}>Donne-lui une deuxième convention. Cosplays, perruques, accessoires et patrons de seconde main.</Text>
+          <Pressable
+            onPress={() => router.navigate('/sell')}
+            accessibilityRole="link"
+            style={[{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.cream }, outline]}
+          >
+            <Text style={{ fontWeight: '700', fontSize: 15 }}>Déposer une annonce</Text>
+            <Ionicons name="arrow-forward" size={16} color={colors.dark} />
+          </Pressable>
+        </View>
+
+        {/* Catégories : les icônes ANIMED, ouvrent la catégorie dans Découvrir */}
+        <SectionHeader title="Catégories" action="Tout voir" onAction={() => router.navigate('/discover')} />
+        {/* Grille de 3 colonnes : les 6 catégories visibles d'un coup, rien de coupé au bord de l'écran */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, rowGap: 14 }}>
+          {CATEGORIES.map((c) => (
+            <Pressable key={c.key} onPress={() => router.push({ pathname: '/discover/[slug]', params: { slug: c.slug } }, { withAnchor: true })} accessibilityRole="link" accessibilityLabel={c.label} style={{ width: '33.33%', alignItems: 'center', gap: 6 }}>
+              <CategoryArt category={c.key} size={56} />
+              <Text style={{ fontSize: 12, fontWeight: '600', textAlign: 'center' }} numberOfLines={2}>{c.label}</Text>
+            </Pressable>
+          ))}
         </View>
 
         {/* Personnalisation (connecté·e) : sélection selon « Personnaliser mes recherches », ou invitation à le faire */}
@@ -115,25 +137,25 @@ export default function Home() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <CreatorSeal size={56} outline />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.cream, fontWeight: '900', fontSize: 22 }}>Créateurs ANIMED</Text>
+              <Text style={{ color: colors.cream, fontFamily: fonts.display, fontSize: 22 }}>Créateurs ANIMED</Text>
               <Text style={{ color: colors.cream, fontSize: 14, marginTop: 2 }}>Les créations et commissions des membres au label Créateur ANIMED.</Text>
             </View>
           </View>
         {creators.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16 }} contentContainerStyle={{ gap: 14 }}>
             {creators.map((m) => (
-              <Pressable key={m.id} onPress={() => router.push(`/member/${m.id}`)} accessibilityRole="button" accessibilityLabel={`Profil de ${m.name}`} style={{ width: 76, alignItems: 'center' }}>
+              <Pressable key={m.id} onPress={() => router.push(`/member/${m.id}`)} accessibilityRole="button" accessibilityLabel={`Profil de ${m.name}`} style={{ width: 72, alignItems: 'center' }}>
 <View>
-                <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: colors.cream, padding: 2 }}>
+                <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: colors.cream, padding: 2 }}>
                   {m.photo ? (
-                    <Image source={{ uri: m.photo }} style={{ flex: 1, borderRadius: 34 }} contentFit="cover" transition={200} />
+                    <Image source={{ uri: m.photo }} style={{ flex: 1, borderRadius: 30 }} contentFit="cover" transition={200} />
                   ) : (
-                    <View style={{ flex: 1, borderRadius: 34, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: colors.cream, fontSize: 28, fontWeight: '900' }}>{m.name[0]}</Text>
+                    <View style={{ flex: 1, borderRadius: 30, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ color: colors.cream, fontSize: 28, fontFamily: fonts.display }}>{m.name[0]}</Text>
                     </View>
                   )}
                 </View>
-                  <CreatorSeal size={26} outline style={{ position: 'absolute', right: -2, bottom: -2 }} />
+                  <CreatorSeal size={22} outline style={{ position: 'absolute', right: -4, bottom: -2 }} />
                 </View>
                 <Text numberOfLines={1} style={{ marginTop: 6, fontSize: 12, fontWeight: '700', color: colors.cream }}>{m.name}</Text>
               </Pressable>
@@ -143,32 +165,30 @@ export default function Home() {
           <Text style={{ color: colors.cream, paddingVertical: 12 }}>Aucun créateur pour le moment.</Text>
         )}
 
-          {creatorListings.length > 0 && (
-            <>
-              <Text style={{ color: colors.cream, fontWeight: '800', fontSize: 16, marginTop: 18 }}>Leurs annonces</Text>
-              <View style={{ marginTop: 6, borderRadius: radius.md, backgroundColor: colors.cream, paddingVertical: 6, paddingHorizontal: 6 }}>
-                <ArticleCarousel items={creatorListings} />
-              </View>
-            </>
-          )}
-          {creatorCommissions.length > 0 && (
-            <>
-              <Text style={{ color: colors.cream, fontWeight: '800', fontSize: 16, marginTop: 18 }}>Leurs commissions</Text>
-              <View style={{ marginTop: 6, borderRadius: radius.md, backgroundColor: colors.cream, paddingVertical: 6, paddingHorizontal: 6 }}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  {creatorCommissions.map((o) => (
-                    <View key={`c-${o.m.id}-${o.service?.id ?? 'all'}`} style={{ width: 170 }}>
-                      <CommissionCard offer={o} />
-                    </View>
-                  ))}
-                </ScrollView>
-              </View>
-            </>
-          )}
         </View>
 
+        {/* Leurs annonces et commissions, sous le bandeau, sur le fond crème (comme les autres rangées) */}
+        {creatorListings.length > 0 && (
+          <>
+            <SectionHeader title="Annonces des créateurs" />
+            <ArticleCarousel items={creatorListings} />
+          </>
+        )}
+        {creatorCommissions.length > 0 && (
+          <>
+            <SectionHeader title="Commissions des créateurs" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4, marginHorizontal: -6 }}>
+              {creatorCommissions.map((o) => (
+                <View key={`c-${o.m.id}-${o.service?.id ?? 'all'}`} style={{ width: 170 }}>
+                  <CommissionCard offer={o} />
+                </View>
+              ))}
+            </ScrollView>
+          </>
+        )}
+
         {/* Créateurs qui acceptent les commandes sur mesure */}
-        <SectionHeader title="Les Commissions ouvertes" action="Voir tout" onAction={() => router.navigate('/commissions')} />
+        <SectionHeader title="Commissions ouvertes" action="Voir tout" onAction={() => router.navigate('/commissions')} />
         {commissionCards.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4, marginHorizontal: -6 }}>
             {commissionCards.map((o) => (

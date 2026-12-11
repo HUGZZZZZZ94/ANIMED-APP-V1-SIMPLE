@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, Text, TextInput, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
+import { TextInput } from '../src/components/TextInput';
 import { Pressable } from '../src/components/Pressable';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';

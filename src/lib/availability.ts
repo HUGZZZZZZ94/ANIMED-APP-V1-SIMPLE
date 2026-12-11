@@ -1,6 +1,7 @@
 // Disponibilité d'une annonce : un article acheté (commande non annulée) n'est plus en vente.
+// Exception : un patron est un fichier, il reste en vente et peut être acheté par plusieurs membres.
 // Combine les commandes et le statut posé à la main par le vendeur (Vendu / Réservé, depuis la conversation).
-import { Article, articles, Order } from '../data/mock';
+import { Article, articleById, articles, Order } from '../data/mock';
 import { getOrders, useOrders } from './orders';
 import { ArticleStatus, articleStatusOf, useStore } from './store';
 import { currentUser, useAuth } from './auth';
@@ -8,7 +9,7 @@ import { currentUser, useAuth } from './auth';
 export type Availability = { status: ArticleStatus; order?: Order };
 
 export function availabilityOf(articleId: string, orders: Order[]): Availability {
-  const order = orders.find((o) => o.articleId === articleId && o.status !== 'Annulée');
+  const order = articleById(articleId)?.category === 'Patrons' ? undefined : orders.find((o) => o.articleId === articleId && o.status !== 'Annulée');
   if (order) return { status: 'sold', order };
   return { status: articleStatusOf(articleId) };
 }

@@ -1,17 +1,19 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { Switch } from '../src/components/Switch';
 import { Pressable } from '../src/components/Pressable';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../src/components/ui';
 import { AuthGate } from '../src/components/AuthGate';
 import { formatAddress, useAccount } from '../src/lib/account';
-import { signOut, useAuth } from '../src/lib/auth';
+import { useAuth } from '../src/lib/auth';
+import { deleteAccount, deletionBlocker } from '../src/lib/deleteAccount';
 import { enablePush, prefsOf, PUSH_CATEGORIES, PushCategory, PushPermission, refreshPermission, setPushPref, usePush } from '../src/lib/push';
 import { colors, radius } from '../src/theme';
 
 type Icon = keyof typeof Ionicons.glyphMap;
-const PROVIDER_LABEL = { apple: 'Apple', google: 'Google', facebook: 'Facebook', email: 'E-mail' } as const;
+const PROVIDER_LABEL = { apple: 'Apple', google: 'Google', email: 'E-mail' } as const;
 
 
 // Paramètres : compte, vente, notifications, suppression du compte.
@@ -23,6 +25,7 @@ function SettingsScreen() {
   const prefs = prefsOf(user.memberId, push);
   useEffect(() => { void refreshPermission(); }, []);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const blocker = confirmDelete ? deletionBlocker() : null; // commandes en cours : suppression impossible
   const toggle = (k: PushCategory) => (on: boolean) => { void setPushPref(user.memberId, k, on); };
 
   return (
@@ -70,11 +73,22 @@ function SettingsScreen() {
         <View style={{ marginTop: 24, padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.red, gap: 10 }}>
           <Text style={{ fontWeight: '800', fontSize: 16 }}>Supprimer ton compte ?</Text>
           <Text style={{ color: colors.grey, lineHeight: 20 }}>
-            Tes annonces seront retirées et ton profil ne sera plus visible. Les commandes en cours doivent être terminées avant la suppression. Cette action est définitive.
+            Seront effacés : ton profil, tes annonces et brouillons, tes messages, tes publications, tes services de commission, tes favoris, abonnements, préférences, ton adresse et le lien vers ton compte de paiement.
           </Text>
-          <Button label="Oui, supprimer mon compte" onPress={() => { signOut(); router.navigate('/profile'); }} />
+          <Text style={{ color: colors.grey, lineHeight: 20 }}>
+            Seront gardés sans ton profil, comme la loi l’exige : tes commandes passées et leurs paiements (10 ans, obligations comptables), tes avis laissés (signés « Membre supprimé ») et tes signalements. Cette action est définitive.
+          </Text>
+          {blocker ? (
+            <Text style={{ color: colors.red, fontWeight: '700', lineHeight: 20 }}>{blocker}</Text>
+          ) : (
+            <Button
+              label="Oui, supprimer mon compte"
+              onPress={() => {
+                if (user && deleteAccount(user.memberId)) router.navigate('/');
+              }}
+            />
+          )}
           <Button label="Annuler" kind="outline" onPress={() => setConfirmDelete(false)} />
-          <Text style={{ color: colors.grey, fontSize: 12 }}>Démo : la suppression te déconnecte simplement.</Text>
         </View>
       )}
     </ScrollView>
@@ -85,7 +99,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ marginTop: 18 }}>
       <Text style={{ fontWeight: '700', color: colors.grey, fontSize: 12, letterSpacing: 0.5, marginBottom: 8, marginLeft: 4 }}>{title.toUpperCase()}</Text>
-      <View style={{ backgroundColor: colors.white, borderRadius: radius.md, overflow: 'hidden' }}>{children}</View>
+      <View style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, overflow: 'hidden' }}>{children}</View>
     </View>
   );
 }

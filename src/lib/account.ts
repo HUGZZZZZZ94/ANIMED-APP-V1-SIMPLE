@@ -23,3 +23,7 @@ export const disconnectStripe = () => set({ ...state, stripe: { connected: false
 export const canSell = (a: Account) => !!a.address && a.stripe.connected;
 
 export const formatAddress = (a: Address) => [a.street, a.complement, `${a.zip} ${a.city}`, a.country].filter((x) => x.trim()).join(', ');
+
+// Suppression du compte (voir deleteAccount.ts) : adresse et lien vers le compte Stripe effacés.
+// (Stripe conserve lui-même ses données de vérification d'identité, selon ses obligations légales.)
+export const purgeAccount = () => set({ address: null, stripe: { connected: false } });

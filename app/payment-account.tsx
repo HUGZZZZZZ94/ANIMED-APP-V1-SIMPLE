@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../src/components/ui';
 import { AuthGate } from '../src/components/AuthGate';
 import { connectStripe, disconnectStripe, useAccount } from '../src/lib/account';
 import { colors, radius } from '../src/theme';
+import { toast } from '../src/lib/toast';
 
 const STEPS = [
   'Vérification de ton identité (pièce d’identité).',
@@ -16,15 +17,24 @@ const STEPS = [
 // Compte de paiement Stripe : nécessaire pour vendre et recevoir l'argent des ventes.
 // ⚠️ Simulation : en production, le bouton ouvre le parcours Stripe Connect (lien généré par le
 // serveur ANIMED), et c'est le serveur qui confirme ensuite que le compte est actif.
+// Ouvert depuis « Vendre » (from=sell) : une fois le compte créé, on revient directement au formulaire de vente.
 function PaymentAccountScreen() {
   const { stripe } = useAccount();
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
     if (!connecting) return;
-    const t = setTimeout(() => { connectStripe(); setConnecting(false); }, 1800); // simule le parcours Stripe
+    const t = setTimeout(() => {
+      connectStripe();
+      setConnecting(false);
+      if (from === 'sell') {
+        toast('Compte de paiement créé');
+        router.back();
+      }
+    }, 1800); // simule le parcours Stripe
     return () => clearTimeout(t);
-  }, [connecting]);
+  }, [connecting, from]);
 
   return (
     <ScrollView style={{ backgroundColor: colors.cream }} contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }}>
@@ -42,7 +52,7 @@ function PaymentAccountScreen() {
 
       {!stripe.connected && (
         <>
-          <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, gap: 10 }}>
+          <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 10 }}>
             <Text style={{ fontWeight: '800' }}>Pourquoi Stripe ?</Text>
             <Text style={{ color: colors.grey, lineHeight: 20 }}>
               ANIMED utilise Stripe, un prestataire de paiement sécurisé, pour bloquer le paiement de l’acheteur jusqu’à la bonne réception, puis te le verser.

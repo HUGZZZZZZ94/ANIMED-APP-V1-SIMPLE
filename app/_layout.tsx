@@ -7,7 +7,8 @@ import { ToastView } from '../src/components/ToastView';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../src/web/globalStyles'; // web : empêche la page de glisser de gauche à droite
-import { colors } from '../src/theme';
+import { colors, fonts } from '../src/theme';
+import { useFonts, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 
 // Écrans où la barre du bas n'est pas ajoutée : les onglets (ils ont déjà la leur), la connexion (fenêtre modale),
 // et les écrans qui ont leur propre barre en bas (zone de saisie d'une conversation, paiement).
@@ -20,17 +21,20 @@ export default function RootLayout() {
   // Barre du bas sur tous les écrans ouverts par-dessus les onglets (article, profil d'un membre, recherche…).
   const showFooter = segments.length > 0 && !NO_FOOTER.includes(segments[0]);
   const insets = useSafeAreaInsets();
+  const [fontsLoaded] = useFonts({ BricolageGrotesque_800ExtraBold }); // titres (theme.fonts.display)
   // Confirmations au-dessus de la barre du bas (et de la barre d'achat sur une fiche article).
   const toastBottom = insets.bottom + 64 + (segments[0] === 'article' || segments[0] === 'commission' ? 72 : 0);
+  if (!fontsLoaded) return null; // une fraction de seconde au démarrage, évite que les titres changent de police
   return (
     // Racine des gestes natifs (tri des photos par glisser…).
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerTintColor: colors.dark, headerStyle: { backgroundColor: colors.cream }, contentStyle: { backgroundColor: colors.cream }, headerBackTitle: 'Retour', headerTitleAlign: 'center', headerShadowVisible: false }}>
+      <Stack screenOptions={{ headerTintColor: colors.dark, headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: fonts.display, fontSize: 19 }, contentStyle: { backgroundColor: colors.cream }, headerBackTitle: 'Retour', headerTitleAlign: 'center', headerShadowVisible: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="article/[id]" options={{ title: '' }} />
         <Stack.Screen name="member/[id]" options={{ title: '' }} />
+        <Stack.Screen name="commissions" options={{ title: 'Commissions' }} />
         <Stack.Screen name="commission/[id]" options={{ title: '' }} />
         <Stack.Screen name="checkout/[id]" options={{ title: 'Validation de la commande' }} />
         <Stack.Screen name="shipping-label/[id]" options={{ title: 'Bordereau d’envoi' }} />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { TextInput } from './TextInput';
 import { BottomSheet, SheetOption } from './BottomSheet';
 import { Button } from './ui';
 import { Pressable } from './Pressable';
@@ -72,7 +73,7 @@ export function SelectField({ label, value, options, onChange, placeholder = 'Ch
               </View>
             )}
             <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
-              {onAdd && q && !exact && (
+              {onAdd && !!q && !exact && (
                 <Pressable
                   onPress={() => dismiss(() => onChange(onAdd(text)))}
                   accessibilityRole="button"

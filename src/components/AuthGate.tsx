@@ -4,15 +4,14 @@ import { Pressable } from './Pressable';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { goHomeAfterSignIn, Provider, signIn, useAuth } from '../lib/auth';
-import { colors, radius } from '../theme';
+import { colors, radius, fonts } from '../theme';
 
 const PROVIDERS: { id: Exclude<Provider, 'email'>; label: string; icon: keyof typeof Ionicons.glyphMap; bg: string; fg: string }[] = [
   { id: 'apple', label: 'Continuer avec Apple', icon: 'logo-apple', bg: colors.dark, fg: colors.white },
   { id: 'google', label: 'Continuer avec Google', icon: 'logo-google', bg: colors.white, fg: colors.dark },
-  { id: 'facebook', label: 'Continuer avec Facebook', icon: 'logo-facebook', bg: '#1877F2', fg: colors.white },
 ];
 
-// Boutons de connexion / inscription : Apple, Google, Facebook, puis e-mail.
+// Boutons de connexion / inscription : Apple, Google, puis e-mail.
 // `onDone` : appelé après une connexion réussie (ex. fermer la fenêtre de connexion).
 // `onEmail` : choix « e-mail » (par défaut : ouvre le formulaire e-mail).
 export function SignInOptions({ onDone, onEmail }: { onDone?: () => void; onEmail?: () => void }) {
@@ -37,7 +36,7 @@ export function SignInOptions({ onDone, onEmail }: { onDone?: () => void; onEmai
       <Pressable
         onPress={onEmail ?? (() => router.push('/auth?mode=email'))}
         accessibilityRole="button"
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 14, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.dark, opacity: pressed ? 0.8 : 1 })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, opacity: pressed ? 0.8 : 1 })}
       >
         <Ionicons name="mail-outline" size={20} color={colors.dark} />
         <Text style={{ fontWeight: '800', fontSize: 16, color: colors.dark }}>Continuer avec un e-mail</Text>
@@ -59,10 +58,10 @@ export function SignInPrompt({ icon, title, text, footer }: { icon: keyof typeof
       contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 32 }}
     >
       <View style={{ width: '100%', maxWidth: 400, alignItems: 'center' }}>
-        <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={icon} size={34} color={colors.red} />
         </View>
-        <Text style={{ fontSize: 22, fontWeight: '900', textAlign: 'center', marginTop: 16 }}>{title}</Text>
+        <Text style={{ fontSize: 22, fontFamily: fonts.display, textAlign: 'center', marginTop: 16 }}>{title}</Text>
         <Text style={{ color: colors.grey, textAlign: 'center', marginTop: 8, marginBottom: 24, maxWidth: 320 }}>{text}</Text>
         <SignInOptions onDone={goHomeAfterSignIn} />
         {footer}

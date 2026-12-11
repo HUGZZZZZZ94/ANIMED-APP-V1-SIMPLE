@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { Pic } from './commissions';
 import { toast } from './toast';
 
-export const MAX_POST_PHOTOS = 6;
+export const MAX_POST_PHOTOS = 15;
 export type BlogPost = {
   id: string; memberId: string; title: string; text: string; photos: Pic[];
   viaAnimed: boolean; // réalisée suite à une commande sur ANIMED
@@ -48,4 +48,10 @@ export function postDate(iso: string) {
 export function lastActivity(iso: string, now = Date.now()) {
   const days = Math.floor((now - new Date(iso).getTime()) / DAY);
   return days <= 0 ? 'aujourd’hui' : days === 1 ? 'hier' : `il y a ${days} jours`;
+}
+
+// Suppression du compte (voir deleteAccount.ts) : toutes mes publications effacées.
+export function purgePosts(memberId: string) {
+  posts = posts.filter((p) => p.memberId !== memberId);
+  listeners.forEach((l) => l());
 }

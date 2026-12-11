@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, withinSize } from '../lib/security';
 import { Linking, Modal, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Pressable } from './Pressable';
@@ -48,8 +49,11 @@ export async function pickMedia(source: 'camera' | 'library'): Promise<Media[]> 
   const tooLong = result.assets.filter((x) => x.type === 'video' && (x.duration ?? 0) > MAX_VIDEO_SECONDS * 1000);
   if (tooLong.length) showAlert('Vidéo trop longue', `Les vidéos sont limitées à ${MAX_VIDEO_SECONDS} secondes. ${tooLong.length > 1 ? 'Elles n’ont' : 'Elle n’a'} pas été envoyée${tooLong.length > 1 ? 's' : ''}.`);
 
+  const tooBig = result.assets.filter((x) => !withinSize(x.fileSize, x.type === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES));
+  if (tooBig.length) showAlert('Fichier trop lourd', 'Les photos sont limitées à 15 Mo et les vidéos à 100 Mo.');
+
   return result.assets
-    .filter((x) => !tooLong.includes(x))
+    .filter((x) => !tooLong.includes(x) && !tooBig.includes(x))
     .slice(0, MAX_MEDIA_PER_MESSAGE)
     .map((x) => ({
       uri: x.uri,
@@ -148,7 +152,7 @@ export function AttachButton({ disabled, onPick }: { disabled?: boolean; onPick:
           <Text style={{ fontWeight: '800', fontSize: 16, textAlign: 'center', marginBottom: 8 }}>Envoyer une photo ou une vidéo</Text>
           <Option icon="camera-outline" label="Prendre une photo ou une vidéo" onPress={() => choose('camera')} />
           <Option icon="images-outline" label="Choisir dans la galerie" onPress={() => choose('library')} />
-          <Pressable onPress={() => setOpen(false)} accessibilityRole="button" style={{ marginTop: 8, paddingVertical: 14, alignItems: 'center', borderRadius: radius.pill, borderWidth: 2, borderColor: colors.dark }}>
+          <Pressable onPress={() => setOpen(false)} accessibilityRole="button" style={{ marginTop: 8, paddingVertical: 14, alignItems: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line }}>
             <Text style={{ fontWeight: '800' }}>Annuler</Text>
           </Pressable>
         </View>

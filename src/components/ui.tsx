@@ -1,14 +1,14 @@
 import React from 'react';
-import { ActivityIndicator, Pressable as RNPressable, ScrollView, Text, View, StyleSheet, ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable as RNPressable, ScrollView, Text, View, StyleSheet, ViewStyle, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { Pressable } from './Pressable';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, type } from '../theme';
+import { colors, fonts, outline, radius, type } from '../theme';
 import { Article, Member, memberById } from '../data/mock';
 import { buyerFees, eur } from '../lib/pricing';
 import { likeCount, toggleLike, useSocial } from '../lib/social';
 import { requireAuth, useAuth } from '../lib/auth';
-import { router } from 'expo-router';
+import { router, Stack, useCanGoBack } from 'expo-router';
 import { tapHaptic } from '../lib/haptics';
 import { useAvailability } from '../lib/availability';
 import { CategoryIcon } from './CategoryBadge';
@@ -21,7 +21,7 @@ export function Button({ label, onPress, kind = 'primary', size = 'md', disabled
   label: string; onPress?: () => void; kind?: 'primary' | 'dark' | 'outline'; size?: 'md' | 'sm';
   disabled?: boolean; loading?: boolean; icon?: keyof typeof Ionicons.glyphMap; style?: ViewStyle;
 }) {
-  const bg = kind === 'primary' ? colors.red : kind === 'dark' ? colors.dark : 'transparent';
+  const bg = kind === 'primary' ? colors.red : kind === 'dark' ? colors.dark : colors.white;
   const fg = kind === 'outline' ? colors.dark : colors.cream;
   const inactive = disabled || loading;
   return (
@@ -36,7 +36,7 @@ export function Button({ label, onPress, kind = 'primary', size = 'md', disabled
         size === 'sm' && s.btnSm,
         { backgroundColor: bg, borderColor: kind === 'outline' ? colors.dark : bg },
         disabled && { opacity: 0.4 },
-        pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+        pressed && { opacity: 0.8 },
         style,
       ]}
     >
@@ -53,9 +53,9 @@ export function Button({ label, onPress, kind = 'primary', size = 'md', disabled
 }
 
 export function Badge({ label, tone = 'cream' }: { label: string; tone?: 'cream' | 'red' | 'dark' }) {
-  const bg = tone === 'red' ? colors.red : tone === 'dark' ? colors.dark : colors.cream;
-  const fg = tone === 'cream' ? colors.red : colors.cream;
-  return <View style={[s.badge, { backgroundColor: bg }]}><Text style={[s.badgeText, { color: fg }]}>{label}</Text></View>;
+  const bg = tone === 'red' ? colors.red : tone === 'dark' ? colors.dark : colors.white;
+  const fg = tone === 'cream' ? colors.dark : colors.cream;
+  return <View style={[s.badge, { backgroundColor: bg }, tone === 'cream' && outline]}><Text style={[s.badgeText, { color: fg }]}>{label}</Text></View>;
 }
 
 export function Photo({ tone, image, size, label }: { tone: string; image?: string; size?: number; label?: string }) {
@@ -97,7 +97,7 @@ export function ArticleCard({ a, showSeller = true, onPress }: { a: Article; sho
   const total = buyerFees(a.price, a.category).total;
   const seller = memberById(a.sellerId);
   return (
-    <Pressable style={s.card} onPress={onPress ?? (() => router.push(`/article/${a.id}`))} accessibilityLabel={`${a.title}, ${eur(a.price)}`}>
+    <Pressable style={s.card} onPress={onPress ?? (() => router.push(`/article/${a.id}`))} accessibilityRole="link" accessibilityLabel={`${a.title}, ${eur(total)} frais inclus`}>
       {showSeller && (
         <Pressable
           onPress={(e) => { e.stopPropagation(); router.push(`/member/${seller.id}`); }}
@@ -113,6 +113,8 @@ export function ArticleCard({ a, showSeller = true, onPress }: { a: Article; sho
       )}
       <View>
         <Photo tone={a.tone} image={a.image} />
+        {/* Prix frais inclus : ce que l'acheteur paie (hors livraison), comme sur la fiche article */}
+        <View style={s.priceTag}><Text style={s.priceTagText}>{eur(total)}</Text></View>
         <LikeButton a={a} style={s.likes} />
         <CategoryIcon category={a.category} style={{ position: 'absolute', right: 8, top: 8 }} />
         {sold && (
@@ -122,11 +124,8 @@ export function ArticleCard({ a, showSeller = true, onPress }: { a: Article; sho
         )}
       </View>
       <Text style={s.cardTitle} numberOfLines={1}>{a.title}</Text>
-      <Text style={s.cardSub}>{a.condition || a.category}</Text>
-      <View style={s.priceRow}>
-        <Text style={s.cardPrice}>{eur(a.price)}</Text>
-        <Text style={s.cardSub}>{eur(total)} frais inclus</Text>
-      </View>
+      <Text style={s.cardSub} numberOfLines={1}>{a.condition || a.category}</Text>
+      <Text style={s.cardSub} numberOfLines={1}>Hors frais : {eur(a.price)}</Text>
     </Pressable>
   );
 }
@@ -209,7 +208,7 @@ export const Row = ({ icon, label, onPress, right }: { icon: any; label: string;
 const s = StyleSheet.create({
   btn: { paddingVertical: 14, minHeight: 52, justifyContent: 'center', borderRadius: radius.pill, alignItems: 'center', borderWidth: 2 },
   btnSm: { paddingVertical: 8, minHeight: 40, paddingHorizontal: 16 },
-  btnText: { fontWeight: '800', fontSize: 16 },
+  btnText: { fontWeight: '700', fontSize: 16 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, alignSelf: 'flex-start' },
   badgeText: { fontSize: 12, fontWeight: '700' },
   photo: { width: '100%', borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
@@ -217,14 +216,45 @@ const s = StyleSheet.create({
   card: { flex: 1, margin: 6, minWidth: 150 },
   cardTitle: { fontWeight: '700', marginTop: 8 },
   cardSub: { color: colors.grey, fontSize: 12 },
-  cardPrice: { fontWeight: '800', fontSize: 16 },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 },
-  likes: { position: 'absolute', right: 8, bottom: 8, backgroundColor: colors.white, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 },
+  // Prix en étiquette rouge, en bas à gauche de la photo.
+  priceTag: { position: 'absolute', left: 8, bottom: 8, backgroundColor: colors.red, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
+  priceTagText: { color: colors.cream, fontFamily: fonts.display, fontSize: 16 },
+  likes: { position: 'absolute', right: 8, bottom: 8, backgroundColor: colors.white, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3, ...outline },
   likesText: { fontSize: 12, fontWeight: '700', color: colors.dark },
   seller: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  sellerCard: { backgroundColor: colors.white, borderRadius: radius.md, paddingHorizontal: 12, marginTop: 12 },
+  sellerCard: { backgroundColor: colors.white, borderRadius: radius.md, paddingHorizontal: 12, marginTop: 12, ...outline },
   cardSeller: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6, alignSelf: 'flex-start', maxWidth: '100%' },
   cardSellerName: { fontSize: 12, fontWeight: '700', color: colors.dark, flexShrink: 1 },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderColor: colors.line },
 });
+
+// Bouton en haut à droite d'un écran (headerRight) : sur le web, l'en-tête n'ajoute pas de marge
+// (iOS et Android le font déjà) ; sans elle, l'icône ou la photo touche le bord et paraît coupée.
+export const headerRightStyle = Platform.OS === 'web' ? { marginRight: 16 } : undefined;
+
+// Page ouverte par un lien direct (partage, favori du navigateur) : pas d'écran précédent, donc pas de
+// flèche retour. On affiche alors un bouton vers l'Accueil en haut à gauche pour ne pas rester bloqué.
+// useHomeFallback() : options d'en-tête à fusionner (écrans qui ont déjà leurs options) ; <HomeFallback /> : les pose seul.
+export function useHomeFallback(): { headerLeft?: () => React.ReactNode } {
+  const canGoBack = useCanGoBack(); // à jour pendant l'affichage (router.canGoBack() ne l'est pas au premier rendu)
+  if (canGoBack) return {};
+  return {
+    headerLeft: () => (
+      <Pressable
+        onPress={() => router.replace('/')}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel="Aller à l’accueil"
+        style={[{ flexDirection: 'row', alignItems: 'center', gap: 4 }, Platform.OS === 'web' ? { marginLeft: 16 } : null]}
+      >
+        <Ionicons name="home-outline" size={22} color={colors.dark} />
+        <Text style={{ fontWeight: '700', color: colors.dark }}>Accueil</Text>
+      </Pressable>
+    ),
+  };
+}
+export function HomeFallback() {
+  const options = useHomeFallback();
+  return options.headerLeft ? <Stack.Screen options={options} /> : null;
+}

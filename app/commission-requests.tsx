@@ -83,7 +83,7 @@ function RequestCard({ r, incoming }: { r: CommissionRequest; incoming: boolean 
       { text: 'Refuser', style: 'destructive', onPress: () => respondCommissionRequest(r.id, 'declined') },
     ]);
   return (
-    <View style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 14, gap: 10 }}>
+    <View style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 14, gap: 10 }}>
       <Pressable onPress={() => router.push(`/member/${other.id}`)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <MiniAvatar m={other} size={40} />
         <View style={{ flex: 1 }}>
@@ -120,8 +120,11 @@ function RequestCard({ r, incoming }: { r: CommissionRequest; incoming: boolean 
       )}
       {r.status === 'accepted' && (
         <Text style={{ color: colors.green, fontWeight: '700', fontSize: 14 }}>
-          {incoming ? `Prochaine étape : envoie ton devis à ${other.name}.` : `${other.name} a accepté : tu vas recevoir son devis.`}
+          {incoming ? `Demande acceptée : continue avec ${other.name} dans la conversation.` : `${other.name} a accepté : continuez dans la conversation.`}
         </Text>
+      )}
+      {r.status === 'accepted' && (
+        <Text style={{ color: colors.grey, fontSize: 12 }}>La réalisation et le paiement se règlent directement entre vous, en dehors d’ANIMED (non couverts par la Protection acheteurs).</Text>
       )}
     </View>
   );

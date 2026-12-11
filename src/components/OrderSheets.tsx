@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Text, View } from 'react-native';
+import { TextInput } from './TextInput';
 import { Pressable } from './Pressable';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from './ui';
 import { DISPUTE_REASONS } from '../lib/orders';
-import { colors, radius } from '../theme';
+import { colors, radius, fonts } from '../theme';
 
 // Feuilles du bas pour une commande livrée : évaluer le vendeur (« Tout est OK ») ou déclarer un litige.
 
@@ -29,7 +30,7 @@ export function ReviewSheet({ visible, sellerName, onClose, onSubmit }: {
   const close = () => { setRating(0); setText(''); onClose(); };
   return (
     <Sheet visible={visible} onClose={close}>
-      <Text style={{ fontSize: 22, fontWeight: '900' }}>Tout est OK ?</Text>
+      <Text style={{ fontSize: 22, fontFamily: fonts.display }}>Tout est OK ?</Text>
       <Text style={{ color: colors.grey }}>Confirme la bonne réception et évalue {sellerName}. La commande sera finalisée et le paiement versé au vendeur.</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginVertical: 4 }}>
         {[1, 2, 3, 4, 5].map((i) => (
@@ -61,7 +62,7 @@ export function DisputeSheet({ visible, onClose, onSubmit }: { visible: boolean;
   const close = () => { setReason(''); onClose(); };
   return (
     <Sheet visible={visible} onClose={close}>
-      <Text style={{ fontSize: 22, fontWeight: '900' }}>Déclarer un litige</Text>
+      <Text style={{ fontSize: 22, fontFamily: fonts.display }}>Déclarer un litige</Text>
       <Text style={{ color: colors.grey }}>Le paiement reste bloqué le temps que l’équipe ANIMED examine ta demande.</Text>
       {DISPUTE_REASONS.map((r) => {
         const on = reason === r;

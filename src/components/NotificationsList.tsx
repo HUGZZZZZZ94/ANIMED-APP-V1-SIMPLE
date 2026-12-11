@@ -59,10 +59,10 @@ export function NotificationsList() {
         <View style={{ backgroundColor: colors.yellow, padding: 12, gap: 8 }}>
           <Text style={{ fontWeight: '800', fontSize: 12 }}>MODE DÉMO</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => demo(demoPriceDrop)} style={{ flex: 1, backgroundColor: colors.white, borderRadius: radius.pill, paddingVertical: 8, alignItems: 'center' }} accessibilityRole="button">
+            <Pressable onPress={() => demo(demoPriceDrop)} style={{ flex: 1, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingVertical: 8, alignItems: 'center' }} accessibilityRole="button">
               <Text style={{ fontWeight: '700', fontSize: 12 }}>Simuler une baisse de prix</Text>
             </Pressable>
-            <Pressable onPress={() => demo(demoNewArticle)} style={{ flex: 1, backgroundColor: colors.white, borderRadius: radius.pill, paddingVertical: 8, alignItems: 'center' }} accessibilityRole="button">
+            <Pressable onPress={() => demo(demoNewArticle)} style={{ flex: 1, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingVertical: 8, alignItems: 'center' }} accessibilityRole="button">
               <Text style={{ fontWeight: '700', fontSize: 12 }}>Simuler un nouvel article</Text>
             </Pressable>
           </View>

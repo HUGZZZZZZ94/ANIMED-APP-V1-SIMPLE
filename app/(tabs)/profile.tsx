@@ -14,7 +14,7 @@ import { reviewsForSeller, useOrders } from '../../src/lib/orders';
 import { useProfileVersion } from '../../src/lib/profile';
 import { SharePreviewSheet } from '../../src/components/SharePreviewSheet';
 import { useSocial } from '../../src/lib/social';
-import { colors, radius } from '../../src/theme';
+import { colors, radius, fonts } from '../../src/theme';
 import { onSale } from '../../src/lib/availability';
 import { useDrafts } from '../../src/lib/drafts';
 import { receivedBy, useCommissionRequests } from '../../src/lib/commissionRequests';
@@ -69,7 +69,7 @@ export default function Profile() {
       <Pressable onPress={() => router.push(`/member/${me.id}`)} accessibilityRole="button" accessibilityLabel="Voir mon profil public" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
         <ProfileHeader member={me} />
         <View style={{ alignItems: 'center', paddingHorizontal: 24, marginTop: 10 }}>
-          <Text style={{ fontWeight: '900', fontSize: 22 }}>{me.name}</Text>
+          <Text style={{ fontFamily: fonts.display, fontSize: 22 }}>{me.name}</Text>
           <Text style={{ color: colors.grey, marginTop: 2 }}>@{user.username} · {me.status}</Text>
           {me.bio ? <Text style={{ textAlign: 'center', marginTop: 8, lineHeight: 20 }} numberOfLines={3}>{me.bio}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 6 }}>
@@ -80,7 +80,7 @@ export default function Profile() {
       </Pressable>
 
       {/* 2. Chiffres clés */}
-      <View style={{ flexDirection: 'row', marginHorizontal: 16, marginTop: 16, backgroundColor: colors.white, borderRadius: radius.md, paddingVertical: 14 }}>
+      <View style={{ flexDirection: 'row', marginHorizontal: 16, marginTop: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingVertical: 14 }}>
         <Stat value={String(myListings)} label="Annonces" onPress={() => router.push('/my-listings')} />
         <Stat value={String(me.followers)} label="Abonnés" />
         <Stat value={reviewCount ? `★ ${rating.toFixed(1)}` : '–'} label={`${reviewCount} avis`} onPress={() => router.push({ pathname: '/member/[id]', params: { id: me.id, tab: 'reviews' } })} />
@@ -186,7 +186,7 @@ function QuickAction({ icon, label, count, onPress }: { icon: Icon; label: strin
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, borderRadius: radius.md, backgroundColor: pressed ? colors.line : colors.white })}
+      style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, borderRadius: radius.md, backgroundColor: pressed ? colors.line : colors.white, borderWidth: 1, borderColor: colors.line })}
     >
       <View>
         <Ionicons name={icon} size={22} color={colors.red} />
@@ -205,7 +205,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ marginTop: 22 }}>
       <Text style={{ fontWeight: '700', color: colors.grey, fontSize: 12, letterSpacing: 0.5, marginBottom: 8, marginLeft: 4 }}>{title.toUpperCase()}</Text>
-      <View style={{ backgroundColor: colors.white, borderRadius: radius.md, overflow: 'hidden' }}>{children}</View>
+      <View style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, overflow: 'hidden' }}>{children}</View>
     </View>
   );
 }

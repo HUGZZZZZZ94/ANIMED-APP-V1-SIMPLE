@@ -9,7 +9,7 @@ import { pushNotif } from './social';
 import { noteInCommissionConversation, openCommissionConversation } from './store';
 
 export const REQUEST_DEADLINES = ['Pas de date précise', 'Moins d’un mois', '1 à 2 mois', '2 à 3 mois', 'Plus de 3 mois', 'Pour une convention'];
-export const MAX_REFERENCE_PHOTOS = 5;
+export const MAX_REFERENCE_PHOTOS = 10;
 
 export type RequestStatus = 'new' | 'accepted' | 'declined';
 export type CommissionRequest = {
@@ -68,7 +68,7 @@ export function respondCommissionRequest(id: string, status: Exclude<RequestStat
   const r = requests.find((x) => x.id === id);
   if (!r || r.status !== 'new') return;
   emit(requests.map((x) => (x.id === id ? { ...x, status } : x)));
-  noteInCommissionConversation(id, status === 'accepted' ? 'Demande de commission acceptée. Prochaine étape : le devis.' : 'Demande de commission refusée.');
+  noteInCommissionConversation(id, status === 'accepted' ? 'Demande de commission acceptée. Continuez ici pour fixer les détails : la réalisation et le paiement se règlent ensuite directement entre vous, en dehors d’ANIMED.' : 'Demande de commission refusée.');
   // La personne qui a fait la demande est notifiée de la réponse.
   if (by === 'them') pushNotif({ kind: 'commissionReply', memberId: r.creatorId, requestId: r.id, service: r.service, accepted: status === 'accepted' });
   if (by === 'them') { toast('Nouvelle notification : réponse à ta demande', 'notifications'); return; }
@@ -86,3 +86,6 @@ const summary = (r: CommissionRequest) =>
   `Demande de commission : ${r.service}${r.budget ? ` · budget ${r.budget} €` : ''} · ${r.convention ? `${r.deadline} (${r.convention})` : r.deadline}`;
 
 export const requestStatusLabel: Record<RequestStatus, string> = { new: 'Nouvelle', accepted: 'Acceptée', declined: 'Refusée' };
+
+// Suppression du compte (voir deleteAccount.ts) : demandes envoyées et reçues effacées (description, photos, budget).
+export const purgeRequests = (memberId: string) => emit(requests.filter((r) => r.creatorId !== memberId && r.fromId !== memberId));

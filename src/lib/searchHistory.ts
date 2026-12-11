@@ -20,7 +20,7 @@ export const searchArticles = (q: string): Article[] => {
 export const searchMembers = (q: string): Member[] => {
   const n = norm(q);
   if (!n) return [];
-  return members.filter((m) => norm(m.name).includes(n));
+  return members.filter((m) => !m.deleted && norm(m.name).includes(n));
 };
 
 type State = Record<SearchMode, HistoryEntry[]>;
@@ -59,3 +59,6 @@ export function clearSearches(mode: SearchMode) {
 
 // Nombre d'articles publiés depuis la dernière fois qu'on a lancé cette recherche.
 export const newCount = (e: HistoryEntry) => searchArticles(e.query).filter((a) => !e.seenIds.includes(a.id)).length;
+
+// Suppression du compte (voir deleteAccount.ts) : historique de recherche effacé.
+export const purgeSearchHistory = () => set({ Articles: [], Membres: [] });

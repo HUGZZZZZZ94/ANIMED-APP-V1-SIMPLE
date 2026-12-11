@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, Text, TextInput } from 'react-native';
+import { ScrollView, Text } from 'react-native';
+import { TextInput } from '../../src/components/TextInput';
 import { showAlert } from '../../src/lib/dialog';
 import { useConfirmLeave } from '../../src/lib/confirmLeave';
 import { toast } from '../../src/lib/toast';

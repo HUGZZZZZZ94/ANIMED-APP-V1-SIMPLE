@@ -1,5 +1,6 @@
 import { ReactNode, useMemo, useState } from 'react';
-import { FlatList, Modal, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../../../src/components/TextInput';
 import { CategoryArt } from '../../../src/components/CategoryBadge';
 import { Pressable } from '../../../src/components/Pressable';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -90,7 +91,7 @@ export default function CategoryScreen() {
         <Pressable
           onPress={() => setSheetOpen(true)}
           accessibilityRole="button"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.dark, backgroundColor: activeCount ? colors.dark : 'transparent' }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: activeCount ? colors.dark : colors.white }}
         >
           <Ionicons name="options-outline" size={16} color={activeCount ? colors.cream : colors.dark} />
           <Text style={{ fontWeight: '700', fontSize: 12, color: activeCount ? colors.cream : colors.dark }}>
@@ -99,7 +100,7 @@ export default function CategoryScreen() {
         </Pressable>
         {SORTS.map((s) => (
           <Pressable key={s.key} onPress={() => setSort(s.key)} accessibilityRole="button" accessibilityState={{ selected: sort === s.key }}>
-            <Badge label={s.label} tone={sort === s.key ? 'red' : 'cream'} />
+            <Badge label={s.label} tone={sort === s.key ? 'dark' : 'cream'} />
           </Pressable>
         ))}
       </ScrollView>

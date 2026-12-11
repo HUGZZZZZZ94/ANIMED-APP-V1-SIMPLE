@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../src/components/TextInput';
+import { Switch } from '../src/components/Switch';
 import { Pressable } from '../src/components/Pressable';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -65,12 +67,12 @@ function MyCommissionsScreen() {
 
       <SellerStatus />
 
-      {/* Services, chacun avec 2-3 photos d'exemple */}
+      {/* Services, chacun avec ses photos d'exemple */}
       <Text style={{ fontWeight: '800', fontSize: 18, marginTop: 24 }}>Mes services{c.services.length ? ` (${c.services.length})` : ''}</Text>
       <Text style={{ color: colors.grey, marginTop: 4 }}>Propose autant de services que tu veux, chacun avec son tarif, sa description et {MAX_SERVICE_PHOTOS} photos d’exemple maximum.</Text>
 
       {/* Ajout rapide : coche plusieurs services suggérés (ou saisis-en un autre), puis ajoute-les en une fois */}
-        <View style={{ marginTop: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, gap: 10 }}>
+        <View style={{ marginTop: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 10 }}>
           <Text style={{ fontWeight: '800' }}>Ajout rapide</Text>
           <Text style={{ color: colors.grey, fontSize: 14 }}>Sélectionne un ou plusieurs services (ou ajoute le tien avec « Autre service »), puis complète chacun (tarif, photos) avec le crayon.</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -82,7 +84,7 @@ function MyCommissionsScreen() {
                   onPress={() => togglePick(n)}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1.5, borderColor: on ? colors.red : colors.line, backgroundColor: on ? colors.red : colors.cream }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.red : colors.cream }}
                 >
                   <Ionicons name={on ? 'checkmark' : 'add'} size={16} color={on ? colors.white : colors.dark} />
                   <Text style={{ color: on ? colors.white : colors.dark, fontWeight: '700', fontSize: 14 }}>{n}</Text>
@@ -178,7 +180,7 @@ function MyCommissionsScreen() {
       <Pressable
         onPress={() => router.push('/commission-requests')}
         accessibilityRole="button"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, marginTop: 8, borderRadius: radius.md, backgroundColor: colors.white }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, marginTop: 8, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}
       >
         <Ionicons name="mail-outline" size={26} color={colors.red} />
         <Text style={{ flex: 1, fontWeight: '700' }}>
@@ -203,7 +205,7 @@ function SellerStatus() {
   const siretError = c.professional && digits.length > 0 && (digits.length < 14 ? `${14 - digits.length} chiffre${14 - digits.length > 1 ? 's' : ''} manquant${14 - digits.length > 1 ? 's' : ''}` : !isValidSiret(digits) ? 'Ce numéro SIRET n’est pas valide' : null);
   const incomplete = c.professional && (!c.pro.businessName.trim() || !isValidSiret(digits) || !c.pro.legalForm);
   return (
-    <View style={{ marginTop: 16, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, gap: 10 }}>
+    <View style={{ marginTop: 16, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 10 }}>
       <Text style={{ fontWeight: '800', fontSize: 16 }}>Ton statut</Text>
       <Pressable
         onPress={() => updateMyCommissions({ professional: !c.professional })}
@@ -287,7 +289,7 @@ function ServiceSheet({ service, onClose }: { service: Service | null; onClose: 
                   onPress={() => { setName(n); setOtherText(''); }}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1.5, borderColor: on ? colors.red : colors.line, backgroundColor: on ? colors.red : colors.white }}
+                  style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.dark : colors.white }}
                 >
                   <Text style={{ color: on ? colors.white : colors.dark, fontWeight: '700', fontSize: 14 }}>{n}</Text>
                 </Pressable>
@@ -322,7 +324,7 @@ function ServiceSheet({ service, onClose }: { service: Service | null; onClose: 
                   onPress={() => setDelay(d)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1.5, borderColor: on ? colors.red : colors.line, backgroundColor: on ? colors.red : colors.white }}
+                  style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.dark : colors.white }}
                 >
                   <Text style={{ color: on ? colors.white : colors.dark, fontWeight: '700', fontSize: 14 }}>{d}</Text>
                 </Pressable>

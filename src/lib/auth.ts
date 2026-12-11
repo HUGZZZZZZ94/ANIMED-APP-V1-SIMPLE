@@ -1,6 +1,6 @@
 // Session (mock) : la personne est-elle connectée ?
 // Sans compte, on peut seulement parcourir le catalogue (accueil, découvrir, fiches, profils)
-// et se créer un compte / se connecter (Apple, Google, Facebook, e-mail).
+// et se créer un compte / se connecter (Apple, Google, e-mail).
 // Tout le reste (commandes, offres, favoris, notifications, messages, vente, paramètres,
 // j'aime, suivre, acheter) demande un compte.
 // Quand le back-end existera (Supabase Auth + expo-apple-authentication / expo-auth-session),
@@ -8,8 +8,9 @@
 import { useSyncExternalStore } from 'react';
 import { router } from 'expo-router';
 import { toast } from './toast';
+import { setSessionToken } from './security';
 
-export type Provider = 'apple' | 'google' | 'facebook' | 'email';
+export type Provider = 'apple' | 'google' | 'email';
 export type User = { memberId: string; name: string; username: string; email: string; provider: Provider };
 
 let user: User | null = null; // au lancement : visiteur sans compte
@@ -28,6 +29,7 @@ export function signIn(provider: Provider, email = 'membre@animed.fr') {
   toast('Bienvenue Alex !', 'happy-outline');
 }
 export function signOut() {
+  setSessionToken(null); // le jeton de session est oublié (le serveur doit aussi l'invalider)
   set(null);
   toast('Tu es déconnecté·e', 'log-out-outline');
 }

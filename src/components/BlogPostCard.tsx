@@ -9,7 +9,7 @@ import { colors, radius } from '../theme';
 // Un article de blog : titre, date, mention « Commande ANIMED », photos, texte.
 export function BlogPostCard({ post, onDelete }: { post: BlogPost; onDelete?: () => void }) {
   return (
-    <View style={{ padding: 14, borderRadius: radius.md, backgroundColor: colors.white, gap: 8 }}>
+    <View style={{ padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '800', fontSize: 16 }}>{post.title}</Text>

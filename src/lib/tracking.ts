@@ -8,6 +8,7 @@
 // interroge Mondial Relay (ou reçoit ses notifications) et renvoie à l'app la réponse de suivi.
 //
 // Tant que EXPO_PUBLIC_ANIMED_API_URL n'est pas défini, un transporteur SIMULÉ est utilisé (démo).
+import { apiFetch } from './security';
 import { CarrierStatus, Order, ParcelTracking, TrackingEvent } from '../data/mock';
 import { applyCarrierTracking } from './orders';
 import { notify as push } from './push';
@@ -63,7 +64,7 @@ const API_URL = process.env.EXPO_PUBLIC_ANIMED_API_URL;
 
 // Production : le serveur ANIMED relaie la réponse Mondial Relay du colis.
 async function fetchFromServer(trackingNumber: string): Promise<ParcelTracking> {
-  const res = await fetch(`${API_URL}/shipments/${encodeURIComponent(trackingNumber)}/tracking`);
+  const res = await apiFetch(`/shipments/${encodeURIComponent(trackingNumber)}/tracking`);
   if (!res.ok) throw new Error(`Suivi indisponible (${res.status})`);
   return normalizeMondialRelay((await res.json()) as MondialRelayTracingResponse);
 }

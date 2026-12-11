@@ -1,4 +1,5 @@
 import { Linking, ScrollView, View } from 'react-native';
+import { MAX_IMAGE_BYTES, withinSize } from '../lib/security';
 import { Image } from 'expo-image';
 import { Pressable } from './Pressable';
 import { showAlert } from '../lib/dialog';
@@ -20,7 +21,9 @@ export async function pickPhotos(limit: number): Promise<Pic[]> {
   }
   const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsMultipleSelection: true, selectionLimit: limit });
   if (res.canceled || !res.assets) return [];
-  return res.assets.slice(0, limit).map((a) => ({ uri: a.uri }));
+  const ok = res.assets.filter((a) => withinSize(a.fileSize, MAX_IMAGE_BYTES));
+  if (ok.length < res.assets.length) showAlert('Photo trop lourde', 'Les photos sont limitées à 15 Mo.');
+  return ok.slice(0, limit).map((a) => ({ uri: a.uri }));
 }
 
 // Une photo : image réelle, ou couleur de remplacement (données de démo).
@@ -50,7 +53,7 @@ export function PhotoStrip({ photos, size = 96, max, onChange }: { photos: Pic[]
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={`Retirer la photo ${i + 1}`}
-              style={{ position: 'absolute', top: 4, right: 4, backgroundColor: colors.white, borderRadius: 12 }}
+              style={{ position: 'absolute', top: 4, right: 4, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 12 }}
             >
               <Ionicons name="close-circle" size={22} color={colors.dark} />
             </Pressable>
@@ -88,5 +91,6 @@ export async function pickOnePhoto(aspect: [number, number]): Promise<string | n
   }
   const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect, quality: 0.8 });
   if (res.canceled || !res.assets?.length) return null;
+  if (!withinSize(res.assets[0].fileSize, MAX_IMAGE_BYTES)) { showAlert('Photo trop lourde', 'Les photos sont limitées à 15 Mo.'); return null; }
   return res.assets[0].uri;
 }

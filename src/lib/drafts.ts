@@ -42,11 +42,11 @@ export function useDrafts(ownerId?: string): Draft[] {
 export const draftById = (id?: string) => (id ? drafts.find((d) => d.id === id) : undefined);
 
 // Crée ou met à jour un brouillon ; renvoie son identifiant.
-export function saveDraft(ownerId: string, content: DraftContent, id?: string): string {
+export function saveDraft(ownerId: string, content: DraftContent, id?: string, { silent = false } = {}): string {
   const draftId = id && drafts.some((d) => d.id === id) ? id : `draft-${Date.now()}`;
   const draft: Draft = { ...content, id: draftId, ownerId, updatedAt: Date.now() };
   emit([draft, ...drafts.filter((d) => d.id !== draftId)]);
-  toast('Brouillon enregistré', 'document-text-outline');
+  if (!silent) toast('Brouillon enregistré', 'document-text-outline'); // silent : enregistrement automatique (étapes de Vendre)
   return draftId;
 }
 
@@ -55,3 +55,6 @@ export function deleteDraft(id: string, { silent = false } = {}) {
   emit(drafts.filter((d) => d.id !== id));
   if (!silent) toast('Brouillon supprimé', 'trash-outline');
 }
+
+// Suppression du compte (voir deleteAccount.ts) : tous mes brouillons (et leurs fichiers) effacés.
+export const purgeDrafts = (ownerId: string) => emit(drafts.filter((d) => d.ownerId !== ownerId));

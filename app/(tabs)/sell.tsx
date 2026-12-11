@@ -1,15 +1,18 @@
-import { useState } from 'react';
-import { ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { ReactNode, useEffect, useState } from 'react';
+import { MAX_FILE_BYTES, withinSize } from '../../src/lib/security';
+import { Platform, ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../../src/components/TextInput';
+import { Switch } from '../../src/components/Switch';
 import { Pressable } from '../../src/components/Pressable';
 import { addLicence, categories, licences } from '../../src/data/mock';
-import { Button } from '../../src/components/ui';
+import { Button, Photo } from '../../src/components/ui';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { MultiSelectField, SelectField } from '../../src/components/SelectField';
 import { buyerFees, Category, eur } from '../../src/lib/pricing';
 import { ACCESSORY, CONDITIONS, FABRICATION, LEFTOVER_TYPES, GENDERS, MATERIALS, PATTERN, PATTERN_MIME, SHOE_SIZES, SHOES, WIG, wigLengthBracket } from '../../src/lib/listingOptions';
 import { WEIGHT_BRACKETS } from '../../src/lib/shipping';
-import { colors } from '../../src/theme';
+import { colors, fonts } from '../../src/theme';
 import { AuthGate } from '../../src/components/AuthGate';
 import { canSell, formatAddress, useAccount } from '../../src/lib/account';
 import { PublishSheet } from '../../src/components/PublishSheet';
@@ -18,7 +21,8 @@ import { useAuth } from '../../src/lib/auth';
 import { toast } from '../../src/lib/toast';
 import { showAlert } from '../../src/lib/dialog';
 import { reportNewArticle } from '../../src/lib/social';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { BottomSheet } from '../../src/components/BottomSheet';
 import { deleteDraft, Draft, DraftContent, draftById, saveDraft } from '../../src/lib/drafts';
 import { ListingPhotos } from '../../src/components/ListingPhotos';
 import type { Pic } from '../../src/lib/commissions';
@@ -183,17 +187,9 @@ function PatternFields(p: {
     <>
       <SelectField label="Type de patron*" value={p.v('patternType')} options={PATTERN.type} onChange={p.setV('patternType')} />
       <SelectField label="Format de fichier*" value={format} options={PATTERN.format} onChange={(f) => { p.setV('format')(f); if (f !== 'PDF') p.setPdfDetails([]); }} />
-      {format === 'PDF' && (
-        <MultiSelectField label="Détails du format PDF" values={p.pdfDetails} options={PATTERN.pdfDetails} onChange={p.setPdfDetails} />
-      )}
       <SelectField label="Niveau*" value={p.v('level')} options={PATTERN.level} onChange={p.setV('level')} />
       <MultiSelectField label="Tailles incluses*" values={p.patternSizes} options={PATTERN.sizes} onChange={p.setPatternSizes} />
-      <Field label="Nombre de pages" value={p.v('pages')} onChange={p.setV('pages')} placeholder="Ex : 24" keyboardType="decimal-pad" />
       <Field label="Langue*" value={p.language} onChange={p.setLanguage} placeholder="Ex : Français" />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 }}>
-        <Switch value={p.hasInstructions} onValueChange={p.setHasInstructions} trackColor={{ true: colors.red }} accessibilityLabel="Notice de montage incluse" />
-        <Text style={{ flex: 1, fontWeight: '700' }}>Notice de montage incluse</Text>
-      </View>
 
       <Text style={{ fontWeight: '700', marginTop: 16, marginBottom: 4 }}>Fichier du patron*</Text>
       <Pressable
@@ -204,10 +200,10 @@ function PatternFields(p: {
       >
         <Ionicons name="cloud-upload-outline" size={28} color={colors.red} />
         <Text style={{ color: colors.red, fontWeight: '800' }}>+ Ajouter le fichier</Text>
-        <Text style={{ color: colors.grey, fontSize: 12 }}>{format ? `Format ` : 'PDF, JPEG ou SVG'}</Text>
+        <Text style={{ color: colors.grey, fontSize: 12 }}>{format ? `Format ${format}` : 'PDF, JPEG ou SVG'}</Text>
       </Pressable>
       {p.files.map((x) => (
-        <View key={x.uri} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, borderRadius: 12, padding: 12, marginTop: 8 }}>
+        <View key={x.uri} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, marginTop: 8 }}>
           <Ionicons name={x.mimeType === 'application/pdf' ? 'document-text-outline' : 'image-outline'} size={22} color={colors.red} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontWeight: '700' }} numberOfLines={1}>{x.name}</Text>
@@ -228,6 +224,8 @@ function SellScreen({ draft }: { draft?: Draft }) {
   const user = useAuth()!;
   // Brouillon repris depuis Profil › Brouillons : le formulaire démarre avec son contenu.
   const [draftId, setDraftId] = useState(draft?.id);
+  // Formulaire en 4 étapes (voir STEPS) : chaque étape vérifie ses propres champs avant de passer à la suivante.
+  const [step, setStep] = useState(0);
   const [cat, setCat] = useState<Category>(draft?.cat ?? 'Cosplay');
   const [photos, setPhotos] = useState<Pic[]>(draft?.photos ?? []);
   const [sortingPhotos, setSortingPhotos] = useState(false); // glisser de photo en cours : l'écran ne défile pas
@@ -252,12 +250,25 @@ function SellScreen({ draft }: { draft?: Draft }) {
     const format = v('format');
     const res = await DocumentPicker.getDocumentAsync({ type: format ? PATTERN_MIME[format] : Object.values(PATTERN_MIME), multiple: true, copyToCacheDirectory: true });
     if (res.canceled) return;
-    setFiles((cur) => [...cur, ...res.assets.filter((a) => !cur.some((c) => c.uri === a.uri))]);
+    const ok = res.assets.filter((a) => withinSize(a.size, MAX_FILE_BYTES));
+    if (ok.length < res.assets.length) showAlert('Fichier trop lourd', 'Chaque fichier du patron est limité à 30 Mo.');
+    setFiles((cur) => [...cur, ...ok.filter((a) => !cur.some((c) => c.uri === a.uri))]);
   };
   const v = (k: string) => vals[k] ?? '';
   const setV = (k: string) => (t: string) => setVals((s) => ({ ...s, [k]: t }));
   const p = parseFloat(price.replace(',', '.')) || 0;
   const digital = cat === 'Patrons'; // patrons : fichiers, pas de colis
+  // Champs facultatifs de la catégorie (section « Ajouter plus de détails ») : combien sont déjà remplis.
+  const OPTIONAL_KEYS: Record<Category, string[]> = {
+    Cosplay: ['euSize', 'numericSize', 'materials', 'included'],
+    Perruques: ['wigLength'],
+    Accessoires: ['dimensions', 'compatibility'],
+    Chaussures: ['heelType', 'shoeMaterial', 'finish'],
+    Patrons: ['pages'],
+    'Restes & incomplets': ['pieces', 'work'],
+  };
+  const optionalFilled = [...OPTIONAL_KEYS[cat], 'character', ...(digital ? [] : ['secondaryColor'])].filter((k) => v(k).trim()).length
+    + (digital ? pdfDetails.length + (hasInstructions ? 1 : 0) : 0);
   const [publishing, setPublishing] = useState(false); // publication en cours (barre de progression)
   // Champs obligatoires en rouge + défilement jusqu'au premier manquant.
   const { show: showErrors, reveal: revealErrors, reset: resetErrors, scrollRef, contentRef, context: formContext } = useFormValidation();
@@ -326,6 +337,7 @@ function SellScreen({ draft }: { draft?: Draft }) {
     setPhotos([]); setTitle(''); setPrice(''); setDesc(''); setCerts({}); setWeight(''); setVals({}); setHasShoes(false); setHasLed(false);
     setPdfDetails([]); setPatternSizes([]); setLanguage('Français'); setHasInstructions(false); setFiles([]);
     setDraftId(undefined);
+    setStep(0);
     if (draft) router.setParams({ draft: undefined }); // « Vendre un autre article » : formulaire vierge
   };
   // « Voir mes annonces » : retour sur le Profil, puis ouverture de Mes annonces (le retour ramène au Profil).
@@ -335,21 +347,23 @@ function SellScreen({ draft }: { draft?: Draft }) {
     router.push('/my-listings');
   };
 
-  // Champs obligatoires encore vides (libellés lisibles), recalculés à chaque saisie.
-  const missingFields = (): string[] => {
-    const missing: string[] = [];
-    if (photos.length === 0) missing.push('photos');
+  // Enregistrer en brouillon : aucun champ obligatoire, il suffit d'avoir commencé à remplir.
+  const empty = photos.length === 0 && !title.trim() && !price.trim() && !desc.trim() && !weight && Object.values(vals).every((x) => !x) && files.length === 0;
+  // Champs obligatoires encore vides (libellés lisibles), rangés par étape et recalculés à chaque saisie.
+  // 0 : Photos · 1 : Détails · 2 : Prix et envoi (la 3 = Vérification n'a pas de champ).
+  const missingByStep = (): string[][] => {
+    const photosStep: string[] = [];
+    const details: string[] = [];
+    const priceStep: string[] = [];
+    if (photos.length === 0) photosStep.push('photos');
+    if (!cert('photos')) photosStep.push(CERTS.photos.missing);
+    const missing = details; // champs de l'étape Détails
     if (!title) missing.push('titre');
-    if (!p) missing.push('prix');
-    if (!cert('photos')) missing.push(CERTS.photos.missing);
     if (!digital) {
       if (!v('condition')) missing.push('état');
       if (!v('mainColor')) missing.push('couleur principale');
     }
     if (!v('licence')) missing.push('licence / univers');
-    if (!digital && !weight) missing.push('poids du colis');
-    if (!digital && !cert('possession')) missing.push(CERTS.possession.missing);
-    if (!digital && !cert('parcel')) missing.push(CERTS.parcel.missing);
     if (cat === 'Patrons' && !cert('patternRights')) missing.push(CERTS.patternRights.missing);
     if (cat === 'Accessoires' && v('accType') === 'Armes' && !cert('replica')) missing.push(CERTS.replica.missing);
     if (cat === 'Accessoires' && hasLed && !cert('battery')) missing.push(CERTS.battery.missing);
@@ -389,28 +403,75 @@ function SellScreen({ draft }: { draft?: Draft }) {
       if (hasShoes && !v('shoeSize')) missing.push('pointure');
     }
     if (!desc.trim()) missing.push('description');
-    return missing;
+    if (!p) priceStep.push('prix');
+    if (!digital && !weight) priceStep.push('poids du colis');
+    if (!digital && !cert('possession')) priceStep.push(CERTS.possession.missing);
+    if (!digital && !cert('parcel')) priceStep.push(CERTS.parcel.missing);
+    return [photosStep, details, priceStep, []];
+  };
+  const content = (): DraftContent => ({ cat, photos, title, price, desc, rights: cert('photos'), certs, weight, vals, hasShoes, hasLed, pdfDetails, patternSizes, language, hasInstructions, files });
+  const goToStep = (n: number) => {
+    resetErrors();
+    setStep(n);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+  // « Suivant » : champs de l'étape en rouge s'il en manque ; sinon brouillon enregistré sans bruit, puis étape suivante.
+  const next = () => {
+    if (missingByStep()[step].length) { revealErrors(); return; }
+    if (!empty) setDraftId(saveDraft(user.memberId, content(), draftId, { silent: true }));
+    goToStep(step + 1);
   };
   const publish = () => {
-    if (missingFields().length) { revealErrors(); return; } // champs en rouge + défilement jusqu'au premier
+    const first = missingByStep().findIndex((m) => m.length > 0);
+    if (first >= 0) { goToStep(first); setTimeout(revealErrors, 50); return; } // ramène à l'étape incomplète
     setPublishing(true);
   };
-  const stillMissing = showErrors ? missingFields() : [];
+  const stillMissing = showErrors ? missingByStep()[step] : [];
 
-  // Enregistrer en brouillon : aucun champ obligatoire, il suffit d'avoir commencé à remplir.
-  const empty = photos.length === 0 && !title.trim() && !price.trim() && !desc.trim() && !weight && Object.values(vals).every((x) => !x) && files.length === 0;
   const saveAsDraft = () => {
-    const content: DraftContent = { cat, photos, title, price, desc, rights: cert('photos'), certs, weight, vals, hasShoes, hasLed, pdfDetails, patternSizes, language, hasInstructions, files };
-    saveDraft(user.memberId, content, draftId);
+    saveDraft(user.memberId, content(), draftId);
     reset();
     router.navigate('/profile');
     router.push('/drafts');
   };
 
+  // Quitter le dépôt à tout moment (croix en haut à gauche, ou « Abandonner l'annonce » en bas).
+  const [quitOpen, setQuitOpen] = useState(false);
+  const started = !empty || step > 0;
+  const quit = (keep: boolean) => {
+    if (keep) saveDraft(user.memberId, content(), draftId); // « Brouillon enregistré »
+    else if (draftId) deleteDraft(draftId); // « Brouillon supprimé »
+    reset();
+    router.navigate('/');
+  };
+  const navigation = useNavigation();
+  useEffect(() => {
+    navigation.setOptions({
+      headerLeft: started
+        ? () => (
+            <Pressable
+              onPress={() => setQuitOpen(true)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Quitter l’annonce"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: Platform.OS === 'web' ? 16 : 0 }}
+            >
+              <Ionicons name="close" size={24} color={colors.dark} />
+              <Text style={{ fontWeight: '700' }}>Quitter</Text>
+            </Pressable>
+          )
+        : undefined,
+    });
+  }, [navigation, started]);
+
   return (
     <ScrollView ref={scrollRef} scrollEnabled={!sortingPhotos} style={{ backgroundColor: colors.cream }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <FormValidation form={formContext}>
       <View ref={contentRef}>
+      <StepHeader step={step} onGo={(n) => n < step && goToStep(n)} />
+
+      {step === 0 && (
+        <>
       <ListingPhotos photos={photos} onChange={setPhotos} onDragChange={setSortingPhotos} />
       <CertifyCheckbox id="photos" checked={cert('photos')} onChange={setCert('photos')} style={{ marginTop: 10 }} />
       <Text style={{ fontWeight: '800', fontSize: 18, marginTop: 20 }}>Catégorie</Text>
@@ -424,23 +485,25 @@ function SellScreen({ draft }: { draft?: Draft }) {
               onPress={() => setCat(c)}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
-              style={{ marginRight: 8, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1.5, borderColor: on ? colors.red : colors.line, backgroundColor: on ? colors.red : colors.white }}
+              style={{ marginRight: 8, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.dark : colors.white }}
             >
               <Text style={{ fontWeight: '700', color: on ? colors.cream : colors.dark }}>{c}</Text>
             </Pressable>
           );
         })}
       </ScrollView>
-      <Text style={{ fontWeight: '800', fontSize: 18, marginTop: 24 }}>Informations générales</Text>
+        </>
+      )}
+
+      {step === 1 && (
+        <>
+      <Text style={{ fontWeight: '800', fontSize: 18, marginTop: 8 }}>Informations générales</Text>
       <Field label="Titre*" value={title} onChange={setTitle} />
-      <Field label="Prix (€)*" value={price} onChange={setPrice} keyboardType="decimal-pad" />
-      {p > 0 && <Text style={{ color: colors.grey, marginTop: 6 }}>L’acheteur paiera {eur(buyerFees(p, cat).total)} frais inclus. Aucun frais pour toi.</Text>}
       {!digital && (
         // État et couleurs : toutes catégories sauf Patrons (fichiers numériques).
         <>
       <SelectField label="État*" value={v('condition')} options={CONDITIONS} onChange={setV('condition')} />
       <SelectField label="Couleur principale*" value={v('mainColor')} options={COLORS} swatches={COLOR_SWATCHES} onChange={setV('mainColor')} />
-      <SelectField label="Couleur secondaire" value={v('secondaryColor')} options={['Aucune', ...COLORS]} swatches={COLOR_SWATCHES} onChange={setV('secondaryColor')} />
         </>
       )}
       <SelectField
@@ -452,27 +515,13 @@ function SellScreen({ draft }: { draft?: Draft }) {
         addLabel="Ajouter la licence"
         placeholder="Choisir ou ajouter une licence"
       />
-      <Field label="Personnage" value={v('character')} onChange={setV('character')} placeholder="Ex : Nami, Link, Gojo…" />
-      {/* Articles expédiés uniquement (pas les patrons, qui sont des fichiers) */}
-      {!digital && (
-        <>
-          <CertifyCheckbox id="possession" checked={cert('possession')} onChange={setCert('possession')} />
-          <CertifyCheckbox id="parcel" checked={cert('parcel')} onChange={setCert('parcel')} />
-        </>
-      )}
-
       <Text style={{ fontWeight: '800', fontSize: 18, marginTop: 24 }}>Description de l’article</Text>
       {cat === 'Cosplay' ? (
         <>
           <SelectField label="Type de cosplay*" value={v('type')} options={COSPLAY.type} onChange={setV('type')} />
           <SelectField label="Taille étiquette*" value={v('labelSize')} options={COSPLAY.labelSize} onChange={setV('labelSize')} />
-          <SelectField label="Taille équivalente Europe" value={v('euSize')} options={COSPLAY.euSize} onChange={setV('euSize')} />
-          <SelectField label="Taille numérique" value={v('numericSize')} options={COSPLAY.numericSize} onChange={setV('numericSize')} />
           <SelectField label="Genre / Coupe*" value={v('gender')} options={COSPLAY.gender} onChange={setV('gender')} />
           <SelectField label="Fabrication*" value={v('fabrication')} options={COSPLAY.fabrication} onChange={setV('fabrication')} />
-          <SelectField label="Matériaux principaux" value={v('materials')} options={COSPLAY.materials} onChange={setV('materials')} />
-          <Field label="Éléments inclus" value={v('included')} onChange={setV('included')} placeholder="Ex : Veste + Pantalon + Ceinture" />
-          <WeightField value={weight} onChange={setWeight} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 }}>
             <Switch
               value={hasShoes}
@@ -508,12 +557,8 @@ function SellScreen({ draft }: { draft?: Draft }) {
         <>
           <SelectField label="Pointure EU*" value={v('shoeSize')} options={SHOE_SIZES} onChange={setV('shoeSize')} />
           <SelectField label="Hauteur de talon*" value={v('heelHeight')} options={SHOES.heelHeight} onChange={setV('heelHeight')} />
-          <SelectField label="Type de talon" value={v('heelType')} options={SHOES.heelType} onChange={setV('heelType')} />
-          <SelectField label="Matière principale" value={v('shoeMaterial')} options={SHOES.material} onChange={setV('shoeMaterial')} />
-          <SelectField label="Finition" value={v('finish')} options={SHOES.finish} onChange={setV('finish')} />
           <SelectField label="Fermeture*" value={v('closure')} options={SHOES.closure} onChange={setV('closure')} />
           <SelectField label="Genre / Coupe*" value={v('gender')} options={GENDERS} onChange={setV('gender')} />
-          <WeightField value={weight} onChange={setWeight} />
         </>
       ) : cat === 'Accessoires' ? (
         <>
@@ -522,9 +567,6 @@ function SellScreen({ draft }: { draft?: Draft }) {
           {v('accType') === 'Armes' && <CertifyCheckbox id="replica" checked={cert('replica')} onChange={setCert('replica')} />}
           <SelectField label="Usage*" value={v('usage')} options={ACCESSORY.usage} onChange={setV('usage')} />
           <SelectField label="Matériau principal*" value={v('material')} options={MATERIALS} onChange={setV('material')} />
-          <Field label="Dimensions (cm)" value={v('dimensions')} onChange={setV('dimensions')} placeholder="Ex : 120 x 15 x 5 cm (longueur x largeur x épaisseur)" />
-          <WeightField value={weight} onChange={setWeight} />
-          <Field label="Compatibilité" value={v('compatibility')} onChange={setV('compatibility')} placeholder="Ex : s’adapte au cosplay Link (Tears of the Kingdom), tour de tête 54–58 cm" multiline />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 }}>
             <Switch value={hasLed} onValueChange={setHasLed} trackColor={{ true: colors.red }} accessibilityLabel="Éclairage LED" />
             <Text style={{ flex: 1, fontWeight: '700' }}>Éclairage LED</Text>
@@ -540,31 +582,105 @@ function SellScreen({ draft }: { draft?: Draft }) {
           <SelectField label="Taille bonnet*" value={v('cap')} options={WIG.cap} onChange={setV('cap')} />
           <SelectField label="Univers*" value={v('universe')} options={WIG.universe} onChange={setV('universe')} />
           <SelectField label="Fabrication*" value={v('fabrication')} options={FABRICATION} onChange={setV('fabrication')} />
-          <Field label="Longueur (cm)" value={v('wigLength')} onChange={setV('wigLength')} placeholder="Ex : 45" keyboardType="decimal-pad" />
-          <WeightField value={weight} onChange={setWeight} />
         </>
       ) : (
         <>
           {/* Restes & incomplets */}
           <SelectField label="Type de reste*" value={v('leftoverType')} options={LEFTOVER_TYPES} onChange={setV('leftoverType')} />
-          <Field
-            label="Nombre de pièces"
-            value={v('pieces')}
-            onChange={(t) => setV('pieces')(t.replace(/\D/g, ''))} // nombres entiers uniquement
-            placeholder="Ex : 3"
-            keyboardType="number-pad"
-          />
-          <Field
-            label="Travaux nécessaires"
-            value={v('work')}
-            onChange={setV('work')}
-            placeholder="Ex : manche gauche à recoudre, il manque la ceinture, peinture à retoucher sur le plastron."
-            multiline
-          />
-          <WeightField value={weight} onChange={setWeight} />
         </>
       )}
       <Field label="Décris ton article*" value={desc} onChange={setDesc} multiline placeholder="État, défauts éventuels, retouches, conseils d’entretien…" />
+      {/* Champs facultatifs : repliés pour alléger le formulaire, ouverts d'office s'ils sont déjà remplis (brouillon) */}
+      <MoreDetails filled={optionalFilled}>
+        {!digital && <SelectField label="Couleur secondaire" value={v('secondaryColor')} options={['Aucune', ...COLORS]} swatches={COLOR_SWATCHES} onChange={setV('secondaryColor')} />}
+        <Field label="Personnage" value={v('character')} onChange={setV('character')} placeholder="Ex : Nami, Link, Gojo…" />
+        {cat === 'Cosplay' && (
+          <>
+            <SelectField label="Taille équivalente Europe" value={v('euSize')} options={COSPLAY.euSize} onChange={setV('euSize')} />
+            <SelectField label="Taille numérique" value={v('numericSize')} options={COSPLAY.numericSize} onChange={setV('numericSize')} />
+            <SelectField label="Matériaux principaux" value={v('materials')} options={COSPLAY.materials} onChange={setV('materials')} />
+            <Field label="Éléments inclus" value={v('included')} onChange={setV('included')} placeholder="Ex : Veste + Pantalon + Ceinture" />
+          </>
+        )}
+        {cat === 'Patrons' && (
+          <>
+            {v('format') === 'PDF' && (
+              <MultiSelectField label="Détails du format PDF" values={pdfDetails} options={PATTERN.pdfDetails} onChange={setPdfDetails} />
+            )}
+            <Field label="Nombre de pages" value={v('pages')} onChange={setV('pages')} placeholder="Ex : 24" keyboardType="decimal-pad" />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 }}>
+              <Switch value={hasInstructions} onValueChange={setHasInstructions} trackColor={{ true: colors.red }} accessibilityLabel="Notice de montage incluse" />
+              <Text style={{ flex: 1, fontWeight: '700' }}>Notice de montage incluse</Text>
+            </View>
+          </>
+        )}
+        {cat === 'Chaussures' && (
+          <>
+            <SelectField label="Type de talon" value={v('heelType')} options={SHOES.heelType} onChange={setV('heelType')} />
+            <SelectField label="Matière principale" value={v('shoeMaterial')} options={SHOES.material} onChange={setV('shoeMaterial')} />
+            <SelectField label="Finition" value={v('finish')} options={SHOES.finish} onChange={setV('finish')} />
+          </>
+        )}
+        {cat === 'Accessoires' && (
+          <>
+            <Field label="Dimensions (cm)" value={v('dimensions')} onChange={setV('dimensions')} placeholder="Ex : 120 x 15 x 5 cm (longueur x largeur x épaisseur)" />
+            <Field label="Compatibilité" value={v('compatibility')} onChange={setV('compatibility')} placeholder="Ex : s’adapte au cosplay Link (Tears of the Kingdom), tour de tête 54–58 cm" multiline />
+          </>
+        )}
+        {cat === 'Perruques' && (
+          <Field label="Longueur (cm)" value={v('wigLength')} onChange={setV('wigLength')} placeholder="Ex : 45" keyboardType="decimal-pad" />
+        )}
+        {cat === 'Restes & incomplets' && (
+          <>
+            <Field
+              label="Nombre de pièces"
+              value={v('pieces')}
+              onChange={(t) => setV('pieces')(t.replace(/\D/g, ''))} // nombres entiers uniquement
+              placeholder="Ex : 3"
+              keyboardType="number-pad"
+            />
+            <Field
+              label="Travaux nécessaires"
+              value={v('work')}
+              onChange={setV('work')}
+              placeholder="Ex : manche gauche à recoudre, il manque la ceinture, peinture à retoucher sur le plastron."
+              multiline
+            />
+          </>
+        )}
+      </MoreDetails>
+        </>
+      )}
+
+      {step === 2 && (
+        <>
+      <Text style={{ fontWeight: '800', fontSize: 18, marginTop: 8 }}>Prix</Text>
+      <Field label="Prix (€)*" value={price} onChange={setPrice} keyboardType="decimal-pad" />
+      {p > 0 && <Text style={{ color: colors.grey, marginTop: 6 }}>L’acheteur paiera {eur(buyerFees(p, cat).total)} frais inclus. Aucun frais pour toi.</Text>}
+      {digital ? (
+        <View style={{ marginTop: 24, flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
+          <Ionicons name="cloud-download-outline" size={22} color={colors.red} />
+          <Text style={{ flex: 1, lineHeight: 20 }}>Patron numérique : pas de colis à envoyer. L’acheteur télécharge le fichier depuis son historique d’achats.</Text>
+        </View>
+      ) : (
+        <>
+          <Text style={{ fontWeight: '800', fontSize: 18, marginTop: 24 }}>Envoi</Text>
+          <WeightField value={weight} onChange={setWeight} />
+        </>
+      )}
+      {/* Articles expédiés uniquement (pas les patrons, qui sont des fichiers) */}
+      {!digital && (
+        <>
+          <CertifyCheckbox id="possession" checked={cert('possession')} onChange={setCert('possession')} />
+          <CertifyCheckbox id="parcel" checked={cert('parcel')} onChange={setCert('parcel')} />
+        </>
+      )}
+
+        </>
+      )}
+
+      {step === 3 && <Review photos={photos} title={title} cat={cat} price={p} weight={digital ? '' : weight} desc={desc} onEdit={goToStep} />}
+
       {stillMissing.length > 0 && (
         <View style={{ marginTop: 20, padding: 12, borderRadius: 12, backgroundColor: colors.dangerBg, borderWidth: 1, borderColor: colors.red, flexDirection: 'row', gap: 8 }}>
           <Ionicons name="alert-circle" size={20} color={colors.red} />
@@ -573,6 +689,25 @@ function SellScreen({ draft }: { draft?: Draft }) {
           </Text>
         </View>
       )}
+      {step < 3 ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: stillMissing.length ? 12 : 24 }}>
+            {step > 0 && <Button label="Retour" kind="outline" onPress={() => goToStep(step - 1)} style={{ flex: 1 }} />}
+            <Button label="Suivant" onPress={next} style={{ flex: 2 }} />
+          </View>
+          {!empty && (
+            <Text style={{ color: colors.grey, fontSize: 12, textAlign: 'center', marginTop: 10 }}>
+              {draftId ? 'Brouillon enregistré automatiquement à chaque étape.' : 'Ton brouillon sera enregistré automatiquement à l’étape suivante.'}
+            </Text>
+          )}
+          {started && (
+            <Pressable onPress={() => setQuitOpen(true)} accessibilityRole="button" style={{ alignSelf: 'center', padding: 10, marginTop: 4 }}>
+              <Text style={{ color: colors.red, fontWeight: '700' }}>Abandonner l’annonce</Text>
+            </Pressable>
+          )}
+        </>
+      ) : (
+        <>
       <Button label="Publier" onPress={publish} style={{ marginTop: stillMissing.length ? 12 : 24 }} />
       <Button
         label={draftId ? 'Mettre à jour le brouillon' : 'Enregistrer en brouillon'}
@@ -583,10 +718,122 @@ function SellScreen({ draft }: { draft?: Draft }) {
       <Text style={{ color: colors.grey, fontSize: 12, textAlign: 'center', marginTop: 6 }}>
         Un brouillon n’est visible que par toi : retrouve-le dans Profil › Brouillons.
       </Text>
+        </>
+      )}
       </View>
       </FormValidation>
+      <BottomSheet
+        visible={quitOpen}
+        onClose={() => setQuitOpen(false)}
+        title="Quitter l’annonce ?"
+        subtitle={empty ? 'Rien n’a encore été rempli.' : 'Tu peux la garder en brouillon et la reprendre plus tard depuis Profil › Brouillons.'}
+      >
+        {(dismiss) => (
+          <View style={{ gap: 10 }}>
+            {!empty && <Button label="Garder en brouillon et quitter" kind="dark" onPress={() => dismiss(() => quit(true))} />}
+            <Button label={empty ? 'Quitter' : 'Supprimer et quitter'} kind="outline" onPress={() => dismiss(() => quit(false))} />
+            <Button label="Continuer l’annonce" onPress={() => dismiss()} />
+          </View>
+        )}
+      </BottomSheet>
       <PublishSheet visible={publishing} onPublished={onPublished} onSeeListings={seeListings} onSellAnother={reset} />
     </ScrollView>
+  );
+}
+
+// Section repliable des champs facultatifs : le formulaire reste court, les détails restent à portée.
+function MoreDetails({ filled, children }: { filled: number; children: ReactNode }) {
+  const [open, setOpen] = useState(filled > 0);
+  return (
+    <View style={{ marginTop: 20, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingBottom: open ? 14 : 0 }}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 }}
+      >
+        <Ionicons name="options-outline" size={20} color={colors.red} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '800' }}>Ajouter plus de détails</Text>
+          <Text style={{ color: colors.grey, fontSize: 12 }}>
+            {filled ? `Facultatif · ${filled} renseigné${filled > 1 ? 's' : ''}` : 'Facultatif · aide les acheteurs à trouver ton article'}
+          </Text>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.dark} />
+      </Pressable>
+      {open && children}
+    </View>
+  );
+}
+
+const STEPS = ['Photos', 'Détails', 'Prix et envoi', 'Vérification'];
+
+// Progression du formulaire : on peut revenir à une étape déjà passée en la touchant.
+function StepHeader({ step, onGo }: { step: number; onGo: (n: number) => void }) {
+  return (
+    <View style={{ marginBottom: 16 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {STEPS.map((label, i) => (
+          <Pressable
+            key={label}
+            onPress={() => onGo(i)}
+            disabled={i >= step}
+            accessibilityRole="button"
+            accessibilityLabel={`Étape ${i + 1} : ${label}`}
+            accessibilityState={{ selected: i === step, disabled: i >= step }}
+            style={{ flex: 1, gap: 6 }}
+          >
+            <View style={{ height: 10, borderRadius: 5, borderWidth: 1, borderColor: colors.line, backgroundColor: i <= step ? colors.red : colors.white }} />
+            <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: i === step ? '800' : '600', color: i <= step ? colors.dark : colors.grey }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={{ color: colors.grey, fontSize: 12, marginTop: 8 }}>Étape {step + 1} sur {STEPS.length}</Text>
+    </View>
+  );
+}
+
+// Dernière étape : récapitulatif de l'annonce avant publication, chaque partie reste modifiable.
+function Review({ photos, title, cat, price, weight, desc, onEdit }: {
+  photos: Pic[]; title: string; cat: Category; price: number; weight: string; desc: string; onEdit: (step: number) => void;
+}) {
+  const main = photos[0];
+  const rows: { label: string; value: string; step: number }[] = [
+    { label: 'Catégorie', value: cat, step: 0 },
+    { label: 'Photos', value: `${photos.length} photo${photos.length > 1 ? 's' : ''}`, step: 0 },
+    { label: 'Prix', value: `${eur(price)} · l’acheteur paiera ${eur(buyerFees(price, cat).total)}`, step: 2 },
+    { label: 'Envoi', value: weight ? `Mondial Relay · ${weight.toLowerCase()}` : 'Fichier à télécharger', step: 2 },
+  ];
+  return (
+    <View style={{ gap: 12 }}>
+      <Text style={{ fontWeight: '800', fontSize: 18 }}>Vérifie ton annonce</Text>
+      <View style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
+        <View style={{ width: 88 }}><Photo tone={main?.tone ?? colors.line} image={main?.uri} /></View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={{ fontWeight: '800', fontSize: 16 }} numberOfLines={2}>{title}</Text>
+          <Text style={{ fontWeight: '800', fontSize: 18 }}>{eur(price)}</Text>
+          <Text style={{ color: colors.grey }} numberOfLines={3}>{desc}</Text>
+          <Pressable onPress={() => onEdit(1)} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+            <Text style={{ color: colors.red, fontWeight: '700' }}>Modifier les détails</Text>
+          </Pressable>
+        </View>
+      </View>
+      <View style={{ borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
+        {rows.map((r, i) => (
+          <Pressable
+            key={r.label}
+            onPress={() => onEdit(r.step)}
+            accessibilityRole="button"
+            accessibilityLabel={`${r.label} : ${r.value}. Modifier`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderTopWidth: i ? 1 : 0, borderColor: colors.line }}
+          >
+            <Text style={{ width: 84, color: colors.grey }}>{r.label}</Text>
+            <Text style={{ flex: 1, fontWeight: '700' }}>{r.value}</Text>
+            <Ionicons name="create-outline" size={18} color={colors.red} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -599,7 +846,7 @@ function SellGate({ draft }: { draft?: Draft }) {
     <ScrollView style={{ backgroundColor: colors.cream }} contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }}>
       <View style={{ alignItems: 'center', gap: 8, paddingVertical: 12 }}>
         <Ionicons name="storefront-outline" size={40} color={colors.red} />
-        <Text style={{ fontSize: 22, fontWeight: '900', textAlign: 'center' }}>Avant de vendre</Text>
+        <Text style={{ fontSize: 22, fontFamily: fonts.display, textAlign: 'center' }}>Avant de vendre</Text>
         <Text style={{ color: colors.grey, textAlign: 'center', maxWidth: 320 }}>Complète ces deux étapes pour pouvoir mettre tes articles en vente.</Text>
       </View>
       <SetupStep
@@ -616,7 +863,7 @@ function SellGate({ draft }: { draft?: Draft }) {
         title="Compte de paiement Stripe"
         text={account.stripe.connected ? account.stripe.accountLabel! : 'Pour recevoir l’argent de tes ventes.'}
         action={account.stripe.connected ? 'Voir' : 'Créer mon compte'}
-        onPress={() => router.push('/payment-account')}
+        onPress={() => router.push({ pathname: '/payment-account', params: { from: 'sell' } })}
       />
     </ScrollView>
   );

@@ -10,3 +10,6 @@ export const WEIGHT_BRACKETS: { max: number; label: string; price: number }[] = 
   { max: 30, label: '20 à 30 kg', price: 29.99 },
 ];
 
+
+// Frais Mondial Relay selon le poids du colis (kg).
+export const shippingFor = (kg: number) => WEIGHT_BRACKETS.find((b) => kg <= b.max)?.price ?? WEIGHT_BRACKETS[WEIGHT_BRACKETS.length - 1].price;

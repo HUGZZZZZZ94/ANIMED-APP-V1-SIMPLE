@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../src/components/TextInput';
+import { Switch } from '../src/components/Switch';
 import { Pressable } from '../src/components/Pressable';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../src/components/ui';
@@ -9,7 +11,7 @@ import { PhotoStrip } from '../src/components/PhotoPicker';
 import { useAuth } from '../src/lib/auth';
 import { addPost, MAX_POST_PHOTOS, postsOf, removePost, useBlog } from '../src/lib/blog';
 import { Pic } from '../src/lib/commissions';
-import { colors, radius } from '../src/theme';
+import { colors, radius, fonts } from '../src/theme';
 
 const input = { backgroundColor: colors.white, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: colors.line, color: colors.dark } as const;
 
@@ -65,7 +67,7 @@ function PostSheet({ memberId, onClose }: { memberId: string; onClose: () => voi
           contentContainerStyle={{ padding: 20, paddingBottom: 36 }}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={{ fontSize: 22, fontWeight: '900' }}>Nouvel article</Text>
+          <Text style={{ fontSize: 22, fontFamily: fonts.display }}>Nouvel article</Text>
           <Text style={{ fontWeight: '700', marginTop: 12, marginBottom: 4 }}>Titre*</Text>
           <TextInput value={title} onChangeText={setTitle} placeholder="Ex : Armure de Link terminée" placeholderTextColor={colors.grey} style={input} />
           <Text style={{ fontWeight: '700', marginTop: 12, marginBottom: 6 }}>Photos ({photos.length}/{MAX_POST_PHOTOS})</Text>

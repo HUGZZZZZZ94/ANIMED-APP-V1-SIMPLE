@@ -77,7 +77,7 @@ function ConversationList() {
             {a ? (
               <View style={{ width: 56 }}><Photo tone={a.tone} image={a.image} /></View>
             ) : (
-              <View style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="color-palette" size={26} color={colors.red} />
               </View>
             )}

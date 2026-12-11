@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { PASSWORD_RULES } from '../src/lib/security';
+import { ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../src/components/TextInput';
 import { Pressable } from '../src/components/Pressable';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,14 +10,10 @@ import { AuthGate } from '../src/components/AuthGate';
 import { useAuth } from '../src/lib/auth';
 import { colors } from '../src/theme';
 
-const PROVIDER_LABEL = { apple: 'Apple', google: 'Google', facebook: 'Facebook', email: 'e-mail' } as const;
+const PROVIDER_LABEL = { apple: 'Apple', google: 'Google', email: 'e-mail' } as const;
 
-// Règles du nouveau mot de passe, affichées en direct.
-const RULES: { label: string; test: (p: string) => boolean }[] = [
-  { label: '8 caractères minimum', test: (p) => p.length >= 8 },
-  { label: 'Une majuscule', test: (p) => /[A-Z]/.test(p) },
-  { label: 'Un chiffre', test: (p) => /\d/.test(p) },
-];
+// Règles du nouveau mot de passe (communes à l'inscription, voir security.ts), affichées en direct.
+const RULES = PASSWORD_RULES;
 
 // Modifier mon mot de passe.
 // ⚠️ Simulation : en production, la vérification de l'ancien mot de passe et l'enregistrement
@@ -28,7 +26,7 @@ function ChangePasswordScreen() {
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState(false);
 
-  // Connexion via Apple / Google / Facebook : pas de mot de passe ANIMED.
+  // Connexion via Apple / Google : pas de mot de passe ANIMED.
   if (user.provider !== 'email') {
     return (
       <View style={{ flex: 1, backgroundColor: colors.cream, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
@@ -96,7 +94,7 @@ function PasswordInput({ label, value, onChange, error, autoComplete }: {
   return (
     <View style={{ marginTop: 14 }}>
       <Text style={{ fontWeight: '700', marginBottom: 4 }}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: 12, borderWidth: 1, borderColor: error ? colors.red : colors.line, paddingRight: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: 12, borderWidth: error ? 2 : 1, borderColor: error ? colors.red : colors.line, paddingRight: 12 }}>
         <TextInput
           value={value}
           onChangeText={onChange}

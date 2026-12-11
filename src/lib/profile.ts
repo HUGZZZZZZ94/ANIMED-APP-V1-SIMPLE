@@ -1,4 +1,4 @@
-// Modifier mon profil (mock, en mémoire) : photo, bannière et « À propos de moi » (bio).
+// Modifier mon profil (mock, en mémoire) : photo, bannière, « À propos de moi » (bio).
 // Les changements s'appliquent directement à mon membre, donc partout où il est affiché.
 import { useSyncExternalStore } from 'react';
 import { members } from '../data/mock';
@@ -21,4 +21,15 @@ export function updateMyProfile(memberId: string, patch: { photo?: string | null
   version++;
   listeners.forEach((l) => l());
   toast('Profil mis à jour', 'person-circle');
+}
+
+// Suppression du compte : le profil est anonymisé (nom, @, photo, bannière, bio, ville effacés).
+// Le membre reste seulement comme « Membre supprimé » pour les commandes et avis qu'on doit garder.
+export function anonymizeMember(memberId: string) {
+  const me = members.find((m) => m.id === memberId);
+  if (!me) return;
+  Object.assign(me, { name: 'Membre supprimé', status: 'Membre', bio: '', followers: 0, commissions: false, deleted: true });
+  for (const k of ['photo', 'username', 'banner', 'since', 'city'] as const) delete me[k];
+  version++;
+  listeners.forEach((l) => l());
 }

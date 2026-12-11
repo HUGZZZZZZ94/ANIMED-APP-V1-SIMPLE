@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../src/components/TextInput';
 import { Pressable } from '../src/components/Pressable';
 import { Ionicons } from '@expo/vector-icons';
 import { helpTopics } from '../src/data/help';
-import { colors, radius } from '../src/theme';
+import { colors, radius, fonts } from '../src/theme';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -25,7 +26,7 @@ export default function Help() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.cream }} contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }} keyboardShouldPersistTaps="handled">
-      <Text style={{ fontSize: 22, fontWeight: '900' }}>Comment pouvons-nous t’aider ?</Text>
+      <Text style={{ fontSize: 22, fontFamily: fonts.display }}>Comment pouvons-nous t’aider ?</Text>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12 }}>
         <Ionicons name="search-outline" size={18} color={colors.grey} />
@@ -49,7 +50,7 @@ export default function Help() {
       {topics.map((t) => {
         const expanded = open === t.id || (!!query && t.articles.length > 0);
         return (
-          <View key={t.id} style={{ backgroundColor: colors.white, borderRadius: radius.md, overflow: 'hidden' }}>
+          <View key={t.id} style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, overflow: 'hidden' }}>
             <Pressable
               onPress={() => setOpen(open === t.id ? null : t.id)}
               accessibilityRole="button"
@@ -92,7 +93,7 @@ export default function Help() {
       })}
 
       {/* Contact : adresse provisoire, à remplacer par l'e-mail ou le formulaire officiel ANIMED. */}
-      <View style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 16, alignItems: 'center', gap: 6, marginTop: 8 }}>
+      <View style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 16, alignItems: 'center', gap: 6, marginTop: 8 }}>
         <Ionicons name="chatbubbles-outline" size={28} color={colors.red} />
         <Text style={{ fontWeight: '800', fontSize: 16 }}>Tu n’as pas trouvé ta réponse ?</Text>
         <Text style={{ color: colors.grey, textAlign: 'center' }}>Écris à l’équipe ANIMED : contact@animedfrance.fr. Réponse sous 48 h ouvrées.</Text>

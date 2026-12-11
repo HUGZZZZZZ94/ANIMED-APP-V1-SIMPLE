@@ -7,7 +7,7 @@ import { useOrders } from '../../src/lib/orders';
 import { TrackingPanel } from '../../src/components/TrackingPanel';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { articleById, memberById } from '../../src/data/mock';
-import { Badge, Button, Photo } from '../../src/components/ui';
+import { Badge, Button, headerRightStyle, Photo } from '../../src/components/ui';
 import { OfferSheet } from '../../src/components/OfferSheet';
 import { MediaBubble, pickMedia } from '../../src/components/ChatMedia';
 import { ChatComposer, TextBubble } from '../../src/components/ChatComposer';
@@ -16,7 +16,7 @@ import {
   articleStatusLabel, isBlocked, receiptOf, respondOffer, sendMedia, sendOffer, sendText, statusOf, timeLeft, toggleBlock, useStore,
 } from '../../src/lib/store';
 import { buyerFees, eur, round2 } from '../../src/lib/pricing';
-import { colors } from '../../src/theme';
+import { colors, fonts } from '../../src/theme';
 import { AuthGate } from '../../src/components/AuthGate';
 import { CommissionChat } from '../../src/components/CommissionChat';
 
@@ -77,7 +77,7 @@ function ArticleChat() {
       return (
         <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', width: '78%', backgroundColor: colors.white, borderRadius: 16, padding: 14, borderWidth: 2, borderColor: status === 'accepted' ? colors.green : colors.line }}>
           <Text style={{ color: colors.grey, fontSize: 12 }}>{mine ? 'Ton offre' : `Offre de ${other.name}`}</Text>
-          <Text style={{ fontSize: 28, fontWeight: '900', marginVertical: 2 }}>{eur(item.amount!)}</Text>
+          <Text style={{ fontSize: 28, fontFamily: fonts.display, marginVertical: 2 }}>{eur(item.amount!)}</Text>
           <Text style={{ color: colors.grey, fontSize: 12 }}>sur {eur(a.price)}</Text>
           <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Badge label={offerStatusLabel[status].toUpperCase()} tone={status === 'accepted' ? 'dark' : status === 'pending' ? 'red' : 'cream'} />
@@ -121,7 +121,7 @@ function ArticleChat() {
           title: other.name,
           // « i » : détails de la conversation (profil, statut de l'article, signaler, bloquer, supprimer)
           headerRight: () => (
-            <Pressable onPress={() => router.push(`/chat-info/${conv.id}`)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Détails de la conversation">
+            <Pressable onPress={() => router.push(`/chat-info/${conv.id}`)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Détails de la conversation" style={headerRightStyle}>
               <Ionicons name="information-circle-outline" size={26} color={colors.dark} />
             </Pressable>
           ),

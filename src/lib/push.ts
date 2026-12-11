@@ -8,6 +8,7 @@
 // du membre : registerDevice() les lui transmet. En démo, les événements simulés déclenchent une
 // notification locale, filtrée de la même façon par les préférences.
 import { useSyncExternalStore } from 'react';
+import { apiFetch, apiUrl } from './security';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
@@ -85,13 +86,9 @@ async function registerDevice() {
   try {
     const token = state.token ?? (await Notifications.getExpoPushTokenAsync()).data;
     set({ token });
-    const api = process.env.EXPO_PUBLIC_ANIMED_API_URL;
-    if (api) {
-      await fetch(`${api}/push/devices`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: user.memberId, token, platform: Platform.OS, prefs: prefsOf(user.memberId) }),
-      });
+    // Le serveur rattache l'appareil au membre grâce au jeton de session (jamais à un identifiant envoyé par l'app).
+    if (apiUrl('/push/devices')) {
+      await apiFetch('/push/devices', { method: 'POST', body: JSON.stringify({ token, platform: Platform.OS, prefs: prefsOf(user.memberId) }) });
     }
   } catch {
     // Pas de projet EAS ou hors ligne : les notifications locales restent disponibles.
@@ -132,4 +129,11 @@ export function listenPushTaps(open: (url: string) => void): () => void {
     if (typeof url === 'string') open(url);
   });
   return () => sub.remove();
+}
+
+// Suppression du compte (voir deleteAccount.ts) : préférences et jeton de l'appareil effacés (plus aucune notification envoyée).
+export function purgePush(memberId: string) {
+  const prefs = { ...state.prefs };
+  delete prefs[memberId];
+  set({ prefs, token: null });
 }

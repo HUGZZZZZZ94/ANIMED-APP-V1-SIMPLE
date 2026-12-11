@@ -17,7 +17,7 @@ export function InfoPageView({ id }: { id: InfoPageId }) {
       {page.sections.map((s) => {
         const expanded = open === s.title;
         return (
-          <View key={s.title} style={{ backgroundColor: colors.white, borderRadius: radius.md, overflow: 'hidden' }}>
+          <View key={s.title} style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, overflow: 'hidden' }}>
             <Pressable
               onPress={() => setOpen(expanded ? null : s.title)}
               accessibilityRole="button"

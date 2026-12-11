@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { FlatList, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, Text, View } from 'react-native';
 import { Pressable } from '../src/components/Pressable';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { articleById, memberById, Order } from '../src/data/mock';
-import { confirmHandover, confirmOrder, demoDeliver, HANDOVER_STATUS, demoSkip48h, formatTimeLeft, getOrders, openDispute, reviewOfOrder, runAutoReviews, timeLeftToConfirm, useOrders } from '../src/lib/orders';
+import { confirmOrder, DOWNLOAD_STATUS, downloadFile, downloadsLeft, MAX_DOWNLOADS, demoDeliver, demoSkip48h, formatTimeLeft, getOrders, openDispute, reviewOfOrder, runAutoReviews, timeLeftToConfirm, useOrders } from '../src/lib/orders';
 import { DisputeSheet, ReviewSheet } from '../src/components/OrderSheets';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Button, Photo } from '../src/components/ui';
@@ -33,7 +33,8 @@ const bucketOf = (o: Order): StatusFilter => (o.status === 'Terminée' ? 'done' 
 // Historique de ventes et achats, en deux colonnes : « Mes Ventes » (commandes reçues) et « Mes Achats » (commandes passées).
 // Statuts : seul « Terminée » est documenté dans le cahier des charges ; les autres sont à définir.
 function OrdersScreen() {
-  const [tab, setTab] = useState<Tab>('received');
+  const params = useLocalSearchParams<{ tab?: string }>(); // ?tab=placed : ouvre directement Mes Achats (après un paiement)
+  const [tab, setTab] = useState<Tab>(params.tab === 'placed' ? 'placed' : 'received');
   const { orders } = useOrders();
   const [status, setStatus] = useState<StatusFilter>('all');
   // Vérifie chaque minute les délais de 48 h (évaluation automatique) et rafraîchit les comptes à rebours.
@@ -77,9 +78,9 @@ function OrdersScreen() {
               onPress={() => setStatus(s.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.red, backgroundColor: on ? colors.red : 'transparent' }}
+              style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.dark : colors.white }}
             >
-              <Text style={{ fontWeight: '800', color: on ? colors.cream : colors.red }}>{s.label} ({n})</Text>
+              <Text style={{ fontWeight: '800', color: on ? colors.cream : colors.dark }}>{s.label} ({n})</Text>
             </Pressable>
           );
         })}
@@ -107,7 +108,7 @@ function OrderCard({ o, now }: { o: Order; now: number }) {
   const left = timeLeftToConfirm(o, now);
   const placed = o.kind === 'placed';
   return (
-    <View style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 14 }}>
+    <View style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 14 }}>
       <Pressable onPress={() => router.push(`/article/${a.id}`)} accessibilityRole="button" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <View style={{ width: 56 }}><Photo tone={a.tone} image={a.image} /></View>
         <View style={{ flex: 1 }}>
@@ -119,11 +120,12 @@ function OrderCard({ o, now }: { o: Order; now: number }) {
       </Pressable>
       <View style={{ marginTop: 10 }}><Badge label={o.status.toUpperCase()} tone={badgeTone(o)} /></View>
 
-      {/* Remise en main propre : code de remise (acheteur) / saisie du code (vendeur) */}
-      {o.delivery === 'hand' && o.status === HANDOVER_STATUS && <HandoverPanel o={o} placed={placed} />}
-
       {/* Suivi Mondial Relay : le statut ci-dessus suit automatiquement le transporteur */}
       {o.trackingNumber && <TrackingPanel o={o} />}
+
+      {/* Patron : fichier à télécharger (pas de colis) */}
+      {o.delivery === 'digital' && o.status !== 'Annulée' && <DownloadPanel o={o} placed={placed} />}
+
 
       {/* Livrée : 48 h pour confirmer ou déclarer un litige, sinon évaluation automatique */}
       {left !== null && (
@@ -162,10 +164,6 @@ function OrderCard({ o, now }: { o: Order; now: number }) {
         </View>
       )}
 
-      {o.status === HANDOVER_STATUS && !placed && (
-        <Button label="Contacter l’acheteur" kind="outline" style={{ marginTop: 12 }} onPress={() => router.push(`/chat/${openSellerConversation(a.id, other.id)}`)} />
-      )}
-
       {o.status === 'À expédier' && !placed && (
         // Vente à expédier : bordereau Mondial Relay et conversation avec l'acheteur.
         <View style={{ gap: 8, marginTop: 12 }}>
@@ -201,63 +199,57 @@ function OrderCard({ o, now }: { o: Order; now: number }) {
   );
 }
 
-// Remise en main propre avec paiement sécurisé.
-// Acheteur : voit son code, à donner au vendeur une fois l'article vérifié. Vendeur : saisit ce code
-// au rendez-vous, ce qui confirme la remise (le paiement lui sera versé, voir confirmHandover).
-function HandoverPanel({ o, placed }: { o: Order; placed: boolean }) {
-  const [shown, setShown] = useState(false);
-  const [code, setCode] = useState('');
-  const [wrong, setWrong] = useState(false);
-  const submit = () => { if (!confirmHandover(o.id, code)) setWrong(true); };
+// Patron (fichier numérique) : l'acheteur télécharge ses fichiers ici, 3 fois au maximum par fichier.
+// ⚠️ Maquette : en production, le bouton ouvre un lien de téléchargement sécurisé généré par le serveur ANIMED.
+function DownloadPanel({ o, placed }: { o: Order; placed: boolean }) {
+  const a = articleById(o.articleId);
+  const files = a.specs?.files
+    ? a.specs.files.split(',').map((f) => f.trim()).filter(Boolean)
+    : [`${a.title}.${(a.specs?.format ?? 'pdf').toLowerCase()}`];
   return (
     <View style={{ marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.cream, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name="hand-left-outline" size={18} color={colors.red} />
-        <Text style={{ fontWeight: '800', flex: 1 }}>Remise en main propre</Text>
-        <Ionicons name="shield-checkmark" size={16} color={colors.green} />
-        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.green }}>Paiement sécurisé</Text>
+        <Ionicons name="document-attach-outline" size={18} color={colors.red} />
+        <Text style={{ fontWeight: '800', flex: 1 }}>Fichier numérique</Text>
       </View>
       {placed ? (
         <>
-          <Text style={{ fontSize: 14, lineHeight: 20 }}>Au rendez-vous, vérifie l’article puis donne ce code au vendeur. Ton paiement ne lui est versé qu’à ce moment-là.</Text>
-          <Pressable
-            onPress={() => setShown((v) => !v)}
-            accessibilityRole="button"
-            accessibilityLabel={shown ? `Code de remise ${o.handoverCode?.split('').join(' ')}. Toucher pour masquer` : 'Afficher le code de remise'}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}
-          >
-            <Text style={{ fontSize: 26, fontWeight: '900', letterSpacing: 8 }}>{shown ? o.handoverCode : '• • • •'}</Text>
-            <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.grey} />
-          </Pressable>
-          <Text style={{ color: colors.grey, fontSize: 12 }}>Ne le donne jamais avant d’avoir l’article en main, ni par message.</Text>
+          {files.map((f) => {
+            const left = downloadsLeft(o, f);
+            return (
+              <Pressable
+                key={f}
+                onPress={() => downloadFile(o.id, f)}
+                disabled={left === 0}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: left === 0 }}
+                accessibilityLabel={left ? `Télécharger ${f}, ${left} téléchargement${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}` : `${f} : plus de téléchargement possible`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: radius.sm, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, opacity: left ? 1 : 0.5 }}
+              >
+                <Ionicons name="document-text-outline" size={20} color={colors.dark} />
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1}>{f}</Text>
+                  <Text style={{ color: left ? colors.grey : colors.red, fontSize: 12 }}>
+                    {left ? `${left}/${MAX_DOWNLOADS} téléchargement${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}` : 'Limite de téléchargements atteinte'}
+                  </Text>
+                </View>
+                <Ionicons name={left ? 'cloud-download-outline' : 'lock-closed-outline'} size={20} color={left ? colors.red : colors.grey} />
+              </Pressable>
+            );
+          })}
+          <Text style={{ color: colors.grey, fontSize: 12 }}>
+            {files.every((f) => downloadsLeft(o, f) === 0)
+              ? 'Tous les téléchargements ont été utilisés. Cet achat reste dans ton historique.'
+              : `Chaque fichier peut être téléchargé ${MAX_DOWNLOADS} fois : enregistre-le bien sur ton appareil.`}
+            {o.status === DOWNLOAD_STATUS ? ' Après ton premier téléchargement, tu pourras donner ton avis sur le patron.' : ''}
+          </Text>
         </>
       ) : (
-        <>
-          <Text style={{ fontSize: 14, lineHeight: 20 }}>L’acheteur a payé : le paiement est bloqué par ANIMED. Au rendez-vous, saisis le code de remise que l’acheteur te donne pour le recevoir.</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TextInput
-              value={code}
-              onChangeText={(t) => { setCode(t.replace(/\D/g, '').slice(0, 4)); setWrong(false); }}
-              placeholder="Code à 4 chiffres"
-              placeholderTextColor={colors.grey}
-              keyboardType="number-pad"
-              returnKeyType="done"
-              onSubmitEditing={submit}
-              accessibilityLabel="Code de remise de l’acheteur"
-              style={{ flex: 1, backgroundColor: colors.white, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, borderWidth: wrong ? 2 : 1, borderColor: wrong ? colors.red : colors.line, fontSize: 18, fontWeight: '800', letterSpacing: 4, color: colors.dark }}
-            />
-            <Button label="Valider" size="sm" disabled={code.length !== 4} onPress={submit} />
-          </View>
-          {wrong && <Text style={{ color: colors.red, fontSize: 12 }}>Code incorrect. Vérifie avec l’acheteur.</Text>}
-        </>
+        <Text style={{ fontSize: 14, lineHeight: 20 }}>
+          Pas de colis à envoyer : l’acheteur télécharge le patron depuis son historique d’achats.
+          {o.status === DOWNLOAD_STATUS ? ' Il pourra laisser son avis après son premier téléchargement.' : ''}
+        </Text>
       )}
-      {/* Démo : l'autre partie n'existe pas, on simule la saisie du code par le vendeur */}
-      {placed && (
-        <Pressable onPress={() => confirmHandover(o.id, o.handoverCode ?? '')} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
-          <Text style={{ color: colors.red, fontWeight: '700', fontSize: 12 }}>Démo : le vendeur saisit le code</Text>
-        </Pressable>
-      )}
-      {!placed && <Text style={{ color: colors.grey, fontSize: 12 }}>Démo : le code de cette vente est {o.handoverCode}.</Text>}
     </View>
   );
 }

@@ -5,7 +5,7 @@ export type Article = {
   licence: string; character?: string; size?: string; weight: number; sellerId: string;
   tone: string; description: string; fabrication?: string;
   image?: string; // photo principale (démo : photos libres de droits Unsplash)
-  images?: string[]; // toutes les photos de l'annonce, la principale en premier (15 maximum)
+  images?: string[]; // toutes les photos de l'annonce, la principale en premier (20 maximum)
   likes: number; // nombre de membres qui ont mis l'article en favori
   specs?: Record<string, string>; // caractéristiques propres à la catégorie (pointure, longueur, format…), utilisées par les filtres
 };
@@ -17,6 +17,7 @@ export type Member = {
   banner?: string; // URL de la bannière de profil (à défaut : bannière aux couleurs ANIMED)
   since?: string; // membre depuis (mois et année)
   city?: string; // ville affichée sur le profil
+  deleted?: boolean; // compte supprimé : profil anonymisé, plus visible
 };
 
 export const members: Member[] = [
@@ -175,8 +176,8 @@ export type Order = {
   disputeReason?: string; // motif du litige déclaré par l'acheteur
   trackingNumber?: string; // numéro de suivi Mondial Relay (bordereau)
   tracking?: ParcelTracking; // dernier suivi reçu du transporteur
-  delivery?: 'relay' | 'hand'; // mode de livraison (Mondial Relay par défaut, ou remise en main propre)
-  handoverCode?: string; // remise en main propre : code que l'acheteur donne au vendeur une fois l'article vérifié
+  delivery?: 'relay' | 'digital'; // Mondial Relay (par défaut), ou fichier à télécharger (Patrons)
+  downloads?: Record<string, number>; // Patrons : nombre de téléchargements déjà faits, par fichier (3 au maximum)
 };
 const HOUR = 3600 * 1000;
 const NOW = Date.now();
@@ -189,8 +190,6 @@ export const orders: Order[] = [
   { id: 'N-1061', kind: 'received', date: '06 déc. 2026', status: 'À expédier', articleId: 'a8', otherId: 'm4', total: 35.0, trackingNumber: 'MR00001061FR' },
   // Vente livrée il y a 50 h sans réponse de l'acheteur : évaluée automatiquement au lancement.
   { id: 'N-1049', kind: 'received', date: '27 nov. 2026', status: 'Livrée', articleId: 'a7', otherId: 'm2', total: 54.3, deliveredAt: NOW - 50 * HOUR, trackingNumber: 'MR00001049FR' },
-  // Vente en remise en main propre : le vendeur saisit le code donné par l'acheteur au rendez-vous (démo : 4821).
-  { id: 'N-1088', kind: 'received', date: '08 déc. 2026', status: 'À remettre en main propre', articleId: 'a25', otherId: 'm2', total: 51.0, delivery: 'hand', handoverCode: '4821' },
   { id: 'N-1013', kind: 'placed', date: '14 oct. 2026', status: 'Annulée', articleId: 'a4', otherId: 'm2', total: 95.5 },
 ];
 export const memberById = (id: string) => members.find((m) => m.id === id)!;

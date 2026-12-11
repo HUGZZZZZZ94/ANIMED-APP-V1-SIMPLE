@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Text, View } from 'react-native';
+import { TextInput } from './TextInput';
 import { Pressable } from './Pressable';
 import { Ionicons } from '@expo/vector-icons';
 import { Article } from '../data/mock';

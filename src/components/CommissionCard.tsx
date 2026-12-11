@@ -58,7 +58,7 @@ export function CommissionCard({ offer: { m, service, details } }: { offer: Comm
           )}
         </View>
         {m.reviews > 0 && (
-          <View style={{ position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.white, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}>
+          <View style={{ position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}>
             <Ionicons name="star" size={12} color={colors.dark} />
             <Text style={{ fontSize: 12, fontWeight: '700' }}>{m.rating}</Text>
           </View>

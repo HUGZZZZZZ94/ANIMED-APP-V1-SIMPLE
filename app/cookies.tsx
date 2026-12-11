@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { Switch } from '../src/components/Switch';
 import { Pressable } from '../src/components/Pressable';
 import { router } from 'expo-router';
 import { Button } from '../src/components/ui';
@@ -35,7 +36,7 @@ export default function Cookies() {
         const locked = k.key === 'necessary';
         const value = locked ? true : c[k.key as Kind];
         return (
-          <View key={k.key} style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 16, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <View key={k.key} style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 16, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', fontSize: 16 }}>{k.title}</Text>
               <Text style={{ color: colors.grey, marginTop: 4 }}>{k.text}</Text>
@@ -44,7 +45,7 @@ export default function Cookies() {
               value={value}
               disabled={locked}
               onValueChange={(v) => { if (!locked) setConsent({ ...c, [k.key]: v }); }}
-              trackColor={{ true: colors.red, false: colors.line }}
+              trackColor={{ true: colors.red }}
               accessibilityLabel={`${k.title}${locked ? ', toujours actif' : ''}`}
             />
           </View>

@@ -13,9 +13,9 @@ import { SharePreviewSheet } from '../../src/components/SharePreviewSheet';
 import { CreatorBadge, isCreator } from '../../src/components/CreatorSeal';
 import { useProfileVersion } from '../../src/lib/profile';
 import { PhotoStrip } from '../../src/components/PhotoPicker';
-import { ArticleCard, Badge, Button } from '../../src/components/ui';
+import { ArticleCard, Badge, Button, headerRightStyle, useHomeFallback } from '../../src/components/ui';
 import { ProfileHeader } from '../../src/components/ProfileHeader';
-import { colors, radius } from '../../src/theme';
+import { colors, radius, fonts } from '../../src/theme';
 import { followerCount, toggleFollow, useSocial } from '../../src/lib/social';
 import { requireAuth, useAuth } from '../../src/lib/auth';
 import { tapHaptic } from '../../src/lib/haptics';
@@ -26,6 +26,23 @@ type Tab = 'listings' | 'reviews' | 'commissions' | 'blog' | 'about';
 // Profil d'un membre : nom en haut de l'écran, bannière + photo, infos,
 // puis trois onglets : Annonces, Évaluations, À propos.
 export default function MemberScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  useProfileVersion();
+  // Compte supprimé : plus aucune donnée de profil affichée.
+  if (memberById(id)?.deleted) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
+        <Stack.Screen options={{ title: 'Membre supprimé' }} />
+        <Ionicons name="person-remove-outline" size={40} color={colors.grey} />
+        <Text style={{ fontFamily: fonts.display, fontSize: 20, textAlign: 'center' }}>Ce compte a été supprimé</Text>
+        <Button label="Retour à l'accueil" onPress={() => router.navigate('/')} />
+      </View>
+    );
+  }
+  return <MemberProfile />;
+}
+
+function MemberProfile() {
   const { id, tab: initialTab } = useLocalSearchParams<{ id: string; tab?: string }>();
   const base = memberById(id);
   // Évaluations laissées après les commandes (dont automatiques) : s'ajoutent au nombre d'avis et à la note.
@@ -41,6 +58,7 @@ export default function MemberScreen() {
   const followed = user ? social.followed : []; // sans compte : on ne suit personne
   const isMe = user?.memberId === id; // mon propre profil : menu ⋯ (modifier, partager) au lieu de Suivre
   useProfileVersion(); // se met à jour après « Modifier mon profil »
+  const homeFallback = useHomeFallback();
   const [menuOpen, setMenuOpen] = useState(false);
   const [sharing, setSharing] = useState(false); // aperçu avant partage
   const following = followed.includes(m.id);
@@ -48,14 +66,15 @@ export default function MemberScreen() {
   const posts = postsOf(useBlog(), base.id);
   // En-tête : nom du membre + bouton Partager (son profil et tous ses articles).
   const screenOptions = {
+    ...homeFallback, // lien direct : bouton « Accueil » à la place de la flèche retour
     title: m.name,
     headerRight: () =>
       isMe ? (
-        <Pressable onPress={() => setMenuOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Options de mon profil">
+        <Pressable onPress={() => setMenuOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Options de mon profil" style={headerRightStyle}>
           <Ionicons name="ellipsis-horizontal" size={24} color={colors.dark} />
         </Pressable>
       ) : (
-        <Pressable onPress={() => setSharing(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Partager le profil de ${m.name}`}>
+        <Pressable onPress={() => setSharing(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Partager le profil de ${m.name}`} style={headerRightStyle}>
           <Ionicons name="share-outline" size={24} color={colors.dark} />
         </Pressable>
       ),
@@ -79,7 +98,7 @@ export default function MemberScreen() {
     <View style={{ marginBottom: 12 }}>
       <ProfileHeader member={m} />
       <View style={{ alignItems: 'center', paddingHorizontal: 16 }}>
-        <Text style={{ fontWeight: '900', fontSize: 22, marginTop: 10 }}>{m.name}</Text>
+        <Text style={{ fontFamily: fonts.display, fontSize: 22, marginTop: 10 }}>{m.name}</Text>
         {m.username ? <Text style={{ color: colors.grey }}>@{m.username}</Text> : null}
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
           {isCreator(m) ? <CreatorBadge /> : <Badge label={m.status.toUpperCase()} tone="red" />}
@@ -232,12 +251,12 @@ export default function MemberScreen() {
 }
 
 // Onglet Commissions : statut, spécialités et déroulé d'une commande sur mesure.
-// Déroulé et demande de commission : maquette, à valider par ANIMED.
+// ANIMED met seulement en relation : pas de paiement ni de suivi de commande pour une commission.
 const STEPS = [
   'Décris ton projet : personnage, références, mesures et budget.',
-  'Le créateur te propose un devis et un délai.',
-  'Tu valides et règles en toute sécurité sur ANIMED.',
-  'Le créateur réalise ta pièce et te l’envoie.',
+  'Le créateur accepte ou refuse ta demande.',
+  'Vous échangez dans la conversation pour fixer les détails, le prix et le délai.',
+  'La réalisation et le paiement se règlent directement entre vous, en dehors d’ANIMED.',
 ];
 function Commissions({ m, specialities: fromListings }: { m: Member; specialities: string[] }) {
   // Mon propre profil : statut et détails viennent de « Mes commissions ».
@@ -265,7 +284,7 @@ function Commissions({ m, specialities: fromListings }: { m: Member; specialitie
       {/* Statut du créateur : professionnel (avec SIRET) ou particulier */}
       {details && (
         isVerifiedPro(details) ? (
-          <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, gap: 6 }}>
+          <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="briefcase" size={20} color={colors.red} />
               <Text style={{ fontWeight: '800', flex: 1 }}>{details.pro.businessName}</Text>
@@ -277,7 +296,7 @@ function Commissions({ m, specialities: fromListings }: { m: Member; specialitie
             </Text>
           </View>
         ) : (
-          <View style={{ padding: 14, borderRadius: radius.md, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="person-outline" size={20} color={colors.grey} />
             <Text style={{ flex: 1, color: colors.grey }}><Text style={{ fontWeight: '800', color: colors.dark }}>Particulier</Text> · commissions réalisées à titre non professionnel</Text>
           </View>
@@ -287,7 +306,7 @@ function Commissions({ m, specialities: fromListings }: { m: Member; specialitie
 
       {/* Services avec photos d'exemple ; à défaut, catégories des annonces du membre */}
       {services.map((s) => (
-        <View key={s.id} style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, gap: 8 }}>
+        <View key={s.id} style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 8 }}>
           {/* Le nom ouvre la fiche commission (photos en grand, détails, services similaires) */}
           <Pressable onPress={() => router.push({ pathname: '/commission/[id]', params: { id: s.id } })} accessibilityRole="link" accessibilityLabel={`Voir la fiche ${s.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={{ fontWeight: '800', fontSize: 16, flex: 1 }}>{s.name}</Text>
@@ -308,7 +327,7 @@ function Commissions({ m, specialities: fromListings }: { m: Member; specialitie
         </View>
       ))}
       {open && services.length === 0 && fromListings.length > 0 && (
-        <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white }}>
+        <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
           <Text style={{ fontWeight: '800', marginBottom: 8 }}>Spécialités</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {fromListings.map((s) => <Badge key={s} label={s.toUpperCase()} tone="dark" />)}
@@ -318,7 +337,7 @@ function Commissions({ m, specialities: fromListings }: { m: Member; specialitie
 
       {/* Pas de commissions : message explicite + lien vers les créateurs ouverts */}
       {!open && (
-        <View style={{ alignItems: 'center', gap: 8, padding: 20, borderRadius: radius.md, backgroundColor: colors.white }}>
+        <View style={{ alignItems: 'center', gap: 8, padding: 20, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
           <Ionicons name="color-palette-outline" size={32} color={colors.grey} />
           <Text style={{ fontWeight: '800', fontSize: 16, textAlign: 'center' }}>{m.name} ne propose pas de commissions pour le moment</Text>
           <Text style={{ color: colors.grey, textAlign: 'center', lineHeight: 20 }}>
@@ -330,7 +349,7 @@ function Commissions({ m, specialities: fromListings }: { m: Member; specialitie
 
       {open && (
         <>
-          <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, gap: 12 }}>
+          <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 12 }}>
             <Text style={{ fontWeight: '800' }}>Comment ça marche</Text>
             {STEPS.map((s, i) => (
               <View key={s} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
@@ -371,9 +390,9 @@ function ReviewSortChips({ value, onChange }: { value: ReviewSort; onChange: (s:
             onPress={() => onChange(s.key)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.red, backgroundColor: on ? colors.red : 'transparent' }}
+            style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.dark : colors.white }}
           >
-            <Text style={{ fontWeight: '800', color: on ? colors.cream : colors.red }}>{s.label}</Text>
+            <Text style={{ fontWeight: '800', color: on ? colors.cream : colors.dark }}>{s.label}</Text>
           </Pressable>
         );
       })}
@@ -402,8 +421,8 @@ function Stars({ value, size = 14 }: { value: number; size?: number }) {
 
 function RatingSummary({ m, shown }: { m: Member; shown: number }) {
   return (
-    <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-      <Text style={{ fontSize: 36, fontWeight: '900' }}>{m.rating.toString().replace('.', ',')}</Text>
+    <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <Text style={{ fontSize: 36, fontFamily: fonts.display }}>{m.rating.toString().replace('.', ',')}</Text>
       <View style={{ flex: 1, gap: 4 }}>
         <Stars value={m.rating} size={18} />
         <Text style={{ color: colors.grey, fontSize: 12 }}>
@@ -417,7 +436,7 @@ function RatingSummary({ m, shown }: { m: Member; shown: number }) {
 function ReviewCard({ r }: { r: Review }) {
   const author = memberById(r.authorId);
   return (
-    <View style={{ marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, gap: 6 }}>
+    <View style={{ marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 6 }}>
       <Pressable onPress={() => router.push(`/member/${author.id}`)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: colors.cream, fontWeight: '800' }}>{author.name[0]}</Text>
@@ -450,11 +469,11 @@ function About({ m, listings, followers }: { m: Member; listings: number; follow
   ].filter((x): x is { icon: keyof typeof Ionicons.glyphMap; label: string } => !!x);
   return (
     <View style={{ marginHorizontal: 16, gap: 12 }}>
-      <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white }}>
+      <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
         <Text style={{ fontWeight: '800', marginBottom: 6 }}>Bio</Text>
         <Text style={{ color: m.bio ? colors.dark : colors.grey, lineHeight: 20 }}>{m.bio || 'Ce membre n’a pas encore écrit de bio.'}</Text>
       </View>
-      <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, gap: 12 }}>
+      <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 12 }}>
         {rows.map((r) => (
           <View key={r.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Ionicons name={r.icon} size={20} color={colors.red} />

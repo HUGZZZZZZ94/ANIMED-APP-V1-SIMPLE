@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../src/components/TextInput';
 import { router } from 'expo-router';
 import { Button } from '../src/components/ui';
 import { AuthGate } from '../src/components/AuthGate';

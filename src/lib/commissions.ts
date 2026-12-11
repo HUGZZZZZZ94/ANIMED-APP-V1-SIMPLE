@@ -1,5 +1,5 @@
 // Commissions (mock, en mémoire).
-// - Mes commissions : ouvertes ou fermées, services proposés (avec 2-3 photos d'exemple chacun), tarif, délai.
+// - Mes commissions : ouvertes ou fermées, services proposés (jusqu'à 10 photos d'exemple chacun), tarif, délai.
 // - Ouvrir / fermer met à jour mon profil public et les listes de créateurs (accueil, Commissions, Découvrir).
 import { useSyncExternalStore } from 'react';
 import { members, unsplash } from '../data/mock';
@@ -11,7 +11,7 @@ const ME = 'm9'; // membre de la personne connectée (connexion simulée, voir a
 // Photo : image choisie dans la galerie (uri), ou couleur de remplacement pour les données de démo (tone).
 export type Pic = { uri?: string; tone?: string };
 
-export const MAX_SERVICE_PHOTOS = 3;
+export const MAX_SERVICE_PHOTOS = 10;
 // Services suggérés (on peut aussi en saisir un autre).
 export const SERVICE_SUGGESTIONS = [
   'Perruques',
@@ -182,3 +182,7 @@ export const isVerifiedPro = (d: { professional: boolean; pro: Pro }) =>
 // Le créateur accepte-t-il des demandes en ce moment ? (moi : mon réglage ; les autres : leur statut public)
 export const commissionsOpen = (memberId: string) =>
   memberId === ME ? state.open : !!members.find((m) => m.id === memberId)?.commissions;
+
+// Suppression du compte (voir deleteAccount.ts) : services, prix et infos d'entreprise (SIRET) effacés, commissions fermées.
+export const purgeMyCommissions = () =>
+  updateMyCommissions({ open: false, services: [], startingPrice: '', professional: false, pro: { businessName: '', siret: '', legalForm: '' } });

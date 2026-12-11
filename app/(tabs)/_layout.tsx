@@ -1,44 +1,38 @@
 import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { Text, type ColorValue } from 'react-native';
-import { colors } from '../../src/theme';
-import { unreadCount, useSocial } from '../../src/lib/social';
-import { useAuth } from '../../src/lib/auth';
-import { useStore } from '../../src/lib/store';
+import { colors, fonts } from '../../src/theme';
+import { TabBarView, type TabName } from '../../src/components/TabBarFooter';
 import { selectHaptic } from '../../src/lib/haptics';
 
-// Icône pleine pour l'onglet actif, en contour pour les autres.
-type IconName = keyof typeof Ionicons.glyphMap;
-const icon = (name: string) => {
-  const TabIcon = ({ color, size, focused }: { color: any; size: number; focused: boolean }) => (
-    <Ionicons name={(focused ? name : `${name}-outline`) as IconName} size={size} color={color} />
-  );
-  return TabIcon;
-};
-
-// Libellé d'onglet : 6 onglets se partagent la largeur, donc le texte rétrécit un peu
-// plutôt que d'être coupé (« Commissions » sur un petit écran).
-function TabLabel({ color, children }: { color: ColorValue; children: string }) {
-  return (
-    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 10, fontWeight: '600', color, textAlign: 'center' }}>
-      {children}
-    </Text>
-  );
-}
-
+// 5 onglets. La barre du bas est dessinée par TabBarView (la même que sur les écrans ouverts par-dessus),
+// pour que les icônes et libellés soient alignés au pixel près partout.
 export default function TabsLayout() {
-  const social = useSocial();
-  const { conversations } = useStore();
-  // Pastille de l'onglet Messages : messages + notifications non lus (pas de pastille sans compte).
-  const unread = useAuth() ? unreadCount(social) + conversations.reduce((n, c) => n + c.unread, 0) : 0;
   return (
-    <Tabs screenListeners={{ tabPress: selectHaptic }} screenOptions={{ tabBarLabel: TabLabel, tabBarActiveTintColor: colors.red, tabBarInactiveTintColor: colors.grey, tabBarStyle: { backgroundColor: colors.cream }, headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontWeight: '800' }, headerTitleAlign: 'center' }}>
-      <Tabs.Screen name="index" options={{ title: 'Accueil', headerShown: false, tabBarIcon: icon('home') }} />
-      <Tabs.Screen name="discover" options={{ title: 'Découvrir', headerShown: false, tabBarIcon: icon('compass') }} />
-      <Tabs.Screen name="sell" options={{ title: 'Vendre', tabBarIcon: icon('add-circle') }} />
-      <Tabs.Screen name="commissions" options={{ title: 'Commissions', tabBarIcon: icon('color-palette') }} />
-      <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarIcon: icon('chatbubble'), tabBarBadge: unread || undefined, tabBarBadgeStyle: { backgroundColor: colors.red } }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon('person') }} />
+    <Tabs
+      screenListeners={{ tabPress: selectHaptic }}
+      tabBar={({ state, emitter, navigateToTab }) => (
+        <TabBarView
+          current={state.routes[state.index].name as TabName}
+          onSelect={(name) => {
+            const route = state.routes.find((r) => r.name === name);
+            if (!route) return;
+            const focused = state.routes[state.index].key === route.key;
+            // Même comportement que la barre standard : l'évènement tabPress (vibration, retour en haut d'une pile)…
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (focused || event.defaultPrevented) return;
+            // …puis l'onglet s'affiche. Découvrir s'ouvre toujours sur la liste des catégories,
+            // même si une catégorie y avait été ouverte (depuis l'Accueil par exemple).
+            navigateToTab(route.key);
+          }}
+        />
+      )}
+      screenOptions={{ headerStyle: { backgroundColor: colors.cream }, headerShadowVisible: false, headerTitleStyle: { fontFamily: fonts.display, fontSize: 19 }, headerTitleAlign: 'center' }}
+    >
+      <Tabs.Screen name="index" options={{ title: 'Accueil', headerShown: false }} />
+      {/* popToTopOnBlur : en revenant sur Découvrir, on retrouve toujours la liste des catégories */}
+      <Tabs.Screen name="discover" options={{ title: 'Découvrir', headerShown: false, popToTopOnBlur: true }} />
+      <Tabs.Screen name="sell" options={{ title: 'Vendre' }} />
+      <Tabs.Screen name="messages" options={{ title: 'Messages' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
     </Tabs>
   );
 }

@@ -23,3 +23,10 @@ body,
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.12);
   }
 }
+
+/* Champs de saisie : le cadre arrondi du champ suffit, pas de contour bleu du navigateur par-dessus.
+   Les boutons et liens gardent leur contour de focus au clavier (accessibilité). */
+input,
+textarea {
+  outline: none;
+}

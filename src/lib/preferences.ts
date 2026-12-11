@@ -44,3 +44,6 @@ export const forYou = (list: Article[], p: Preferences) =>
     .filter((x) => x.s > 0)
     .sort((x, y) => y.s - x.s || y.a.likes - x.a.likes)
     .map((x) => x.a);
+
+// Suppression du compte (voir deleteAccount.ts) : préférences effacées.
+export const purgePreferences = () => set({ categories: [], licences: [], sizes: [] });

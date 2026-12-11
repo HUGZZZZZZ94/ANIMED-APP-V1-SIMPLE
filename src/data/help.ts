@@ -47,7 +47,7 @@ export const helpTopics: HelpTopic[] = [
     articles: [
       { question: 'Qu’est-ce qu’une commission ?', answer: 'Une création sur mesure réalisée par un créateur ou une créatrice : cosplay, perruque coiffée, prop, retouche… Chaque créateur présente ses services, ses tarifs de départ et ses délais.' },
       { question: 'Comment trouver un créateur ?', answer: 'Onglet « Commissions » : recherche par service, filtre par statut, note ou tarif, puis ouvre le profil du créateur pour voir ses réalisations et son blog.' },
-      { question: 'Comment proposer mes services ?', answer: 'Profil › Mes commissions : ouvre tes commissions, ajoute tes services avec 2 ou 3 photos, une présentation et un délai indicatif. Tu peux les fermer à tout moment.' },
+      { question: 'Comment proposer mes services ?', answer: 'Profil › Mes commissions : ouvre tes commissions, ajoute tes services avec jusqu’à 10 photos d’exemple, une présentation et un délai indicatif. Tu peux les fermer à tout moment.' },
     ],
   },
   {

@@ -6,7 +6,7 @@ import { Pressable } from './Pressable';
 import { router, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { memberById } from '../data/mock';
-import { Button, MiniAvatar } from './ui';
+import { Button, headerRightStyle, MiniAvatar } from './ui';
 import { MediaBubble, pickMedia } from './ChatMedia';
 import { ChatComposer, TextBubble } from './ChatComposer';
 import { Conversation, isBlocked, markRead, Msg, receiptOf, sendMedia, sendText, toggleBlock, useStore } from '../lib/store';
@@ -49,7 +49,7 @@ export function CommissionChat({ conv }: { conv: Conversation }) {
         options={{
           title: other.name,
           headerRight: () => (
-            <Pressable onPress={() => router.push(`/member/${other.id}`)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Voir le profil de ${other.name}`}>
+            <Pressable onPress={() => router.push(`/member/${other.id}`)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Voir le profil de ${other.name}`} style={headerRightStyle}>
               <MiniAvatar m={other} size={30} />
             </Pressable>
           ),

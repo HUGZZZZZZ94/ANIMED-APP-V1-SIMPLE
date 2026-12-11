@@ -44,7 +44,7 @@ function DraftsList() {
           <Ionicons name="document-text-outline" size={44} color={colors.red} />
           <Text style={{ fontWeight: '800', fontSize: 18, textAlign: 'center' }}>Aucun brouillon</Text>
           <Text style={{ color: colors.grey, textAlign: 'center' }}>
-            Dans « Vendre », touche « Enregistrer en brouillon » pour finir ton annonce plus tard.
+            Une annonce commencée dans « Vendre » est enregistrée ici automatiquement à chaque étape.
           </Text>
           <Button label="Créer une annonce" onPress={() => router.navigate('/sell')} style={{ marginTop: 8, paddingHorizontal: 28 }} />
         </View>
@@ -52,9 +52,9 @@ function DraftsList() {
       renderItem={({ item: d }) => (
         <Pressable
           onPress={() => resume(d)}
-          accessibilityRole="button"
+          accessibilityRole="link" // contient déjà les boutons Reprendre / Supprimer : pas de bouton dans un bouton (web)
           accessibilityLabel={`Reprendre le brouillon ${d.title || 'sans titre'}`}
-          style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 14, gap: 10 }}
+          style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 14, gap: 10 }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 52, height: 52, borderRadius: radius.sm, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' }}>

@@ -100,32 +100,47 @@ export const reviewOfOrder = (s: State, orderId: string) => s.reviews.find((r) =
 // Au lancement : rattrape les commandes dont le délai est déjà dépassé.
 runAutoReviews();
 
-// ─── Remise en main propre avec paiement sécurisé ────────────────────────────────────────────────
-// L'acheteur paie dans l'app ; ANIMED garde l'argent. Au rendez-vous, l'acheteur vérifie l'article puis
-// donne son code de remise au vendeur, qui le saisit : la commande passe « Livrée » (48 h pour confirmer
-// ou signaler un problème, comme un colis) et le vendeur est payé à la confirmation.
-export const HANDOVER_STATUS = 'À remettre en main propre';
-export function confirmHandover(orderId: string, code: string) {
+// ─── Patrons : téléchargement des fichiers ─────────────────────────────────────────────────────────
+// Chaque fichier d'un patron acheté peut être téléchargé 3 fois au maximum.
+// ⚠️ À terme, le compteur et le lien de téléchargement doivent être gérés par le serveur ANIMED.
+// Le premier téléchargement vaut réception : la commande passe « Livrée » et la demande d'avis apparaît
+// (48 h pour « Tout est OK » ou signaler un problème, comme pour un colis).
+export const MAX_DOWNLOADS = 3;
+export const DOWNLOAD_STATUS = 'À télécharger';
+export const downloadsLeft = (o: Order, file: string) => Math.max(0, MAX_DOWNLOADS - (o.downloads?.[file] ?? 0));
+export function downloadFile(orderId: string, file: string): boolean {
   const o = state.orders.find((x) => x.id === orderId);
-  if (!o || o.status !== HANDOVER_STATUS) return false;
-  if (code.trim() !== o.handoverCode) return false;
-  set({ ...state, orders: state.orders.map((x) => (x.id === orderId ? { ...x, status: 'Livrée', deliveredAt: Date.now() } : x)) });
-  toast('Remise confirmée', 'checkmark-circle');
+  if (!o || o.delivery !== 'digital' || o.status === 'Annulée') return false;
+  const left = downloadsLeft(o, file);
+  if (left === 0) {
+    toast('Limite de 3 téléchargements atteinte pour ce fichier', 'lock-closed-outline');
+    return false;
+  }
+  const first = o.status === DOWNLOAD_STATUS;
+  set({
+    ...state,
+    orders: state.orders.map((x) => (x.id === orderId
+      ? { ...x, downloads: { ...x.downloads, [file]: (x.downloads?.[file] ?? 0) + 1 }, ...(first ? { status: 'Livrée', deliveredAt: Date.now() } : {}) }
+      : x)),
+  });
+  toast(`Téléchargement de « ${file} » (démo) · ${left - 1 === 0 ? 'plus aucun restant' : `encore ${left - 1}`}`, 'cloud-download');
   return true;
 }
 
 // Nouvelle commande passée depuis l'écran de paiement (mock) : elle apparaît dans Historique › Mes Achats.
 let orderSeq = 0;
-export function placeOrder(articleId: string, sellerId: string, total: number, delivery: 'relay' | 'hand' = 'relay') {
-  const hand = delivery === 'hand';
+// Patrons (delivery 'digital') : pas de colis, le fichier est téléchargeable tout de suite dans Mes Achats.
+// La commande reste « À télécharger » jusqu'au premier téléchargement (voir downloadFile).
+export function placeOrder(articleId: string, sellerId: string, total: number, delivery: 'relay' | 'digital' = 'relay') {
+  const digital = delivery === 'digital';
   const o: Order = {
     id: `o-new-${Date.now()}-${orderSeq++}`,
     kind: 'placed',
     date: frDate(new Date()),
-    status: hand ? HANDOVER_STATUS : 'À expédier',
+    status: digital ? DOWNLOAD_STATUS : 'À expédier',
     articleId,
-    ...(hand
-      ? { delivery, handoverCode: String(Math.floor(1000 + Math.random() * 9000)) }
+    ...(digital
+      ? { delivery }
       : { delivery, trackingNumber: `MR${String(Date.now()).slice(-8)}FR` }),
     otherId: sellerId,
     total,
@@ -180,3 +195,10 @@ export function applyCarrierTracking(orderId: string, tracking: ParcelTracking, 
 
 // Commandes actuelles, hors rendu (vérifications périodiques).
 export const getOrders = () => state.orders;
+
+// Suppression du compte : commandes en cours = suppression impossible (l'autre membre attend un colis ou un paiement).
+export const pendingOrders = () => state.orders.filter((o) => o.status !== 'Terminée' && o.status !== 'Annulée');
+// Les commandes terminées ou annulées sont GARDÉES : ce sont des pièces comptables (factures, paiements),
+// à conserver 10 ans (art. L123-22 du Code de commerce). Elles ne renvoient plus à un profil : le membre
+// est anonymisé (voir anonymizeMember). Mes avis laissés restent, signés « Membre supprimé ».
+export const keptOrders = () => state.orders.filter((o) => o.status === 'Terminée' || o.status === 'Annulée');

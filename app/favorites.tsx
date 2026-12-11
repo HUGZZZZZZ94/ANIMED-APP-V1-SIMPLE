@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ArticleCard, Button } from '../src/components/ui';
 import { useSocial } from '../src/lib/social';
-import { colors } from '../src/theme';
+import { colors, fonts } from '../src/theme';
 import { AuthGate } from '../src/components/AuthGate';
 import { useOnSale } from '../src/lib/availability';
 
@@ -27,12 +27,12 @@ function FavoritesScreen() {
       ListEmptyComponent={
         // Aucun favori : invitation à parcourir le catalogue.
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
             <Ionicons name="heart-outline" size={34} color={colors.red} />
           </View>
-          <Text style={{ fontSize: 22, fontWeight: '900', textAlign: 'center' }}>Enregistre tes favoris</Text>
+          <Text style={{ fontSize: 22, fontFamily: fonts.display, textAlign: 'center' }}>Enregistre tes favoris</Text>
           <Text style={{ color: colors.grey, textAlign: 'center', maxWidth: 300 }}>Sauvegarde tes articles favoris et retrouve-les ici</Text>
-          <Button label="Parcourir" onPress={() => router.navigate('/discover')} style={{ marginTop: 12, paddingHorizontal: 40 }} />
+          <Button label="Parcourir" onPress={() => router.navigate('/')} style={{ marginTop: 12, paddingHorizontal: 40 }} />
         </View>
       }
     />

@@ -6,6 +6,7 @@
 //  - montant de l'offre : de 60 % du prix jusqu'à 0,01 € sous le prix.
 // Quand le back-end existera (Supabase), ce fichier sera remplacé par des appels réseau
 // sans changer les écrans.
+import { cleanText } from './security';
 import { useSyncExternalStore } from 'react';
 import { articleById, memberById } from '../data/mock';
 import { isOfferValid, round2 } from './pricing';
@@ -216,7 +217,7 @@ export function noteInCommissionConversation(requestId: string, text: string) {
   if (c) addMsg(c.id, { kind: 'system', from: 'me', text });
 }
 
-export const sendText = (convId: string, text: string) => addMsg(convId, { kind: 'text', from: 'me', text });
+export const sendText = (convId: string, text: string) => { const clean = cleanText(text); if (clean) addMsg(convId, { kind: 'text', from: 'me', text: clean }); };
 export const sendMedia = (convId: string, media: Media[]) => { if (media.length) addMsg(convId, { kind: 'media', from: 'me', media }); };
 
 // Aperçu d'un message photo / vidéo (liste des conversations).
@@ -322,3 +323,7 @@ export function deleteConversation(convId: string) {
   delete messages[convId];
   set({ ...state, conversations: state.conversations.filter((c) => c.id !== convId), messages });
 }
+
+// Suppression du compte (voir deleteAccount.ts) : conversations, messages, photos envoyées et blocages effacés.
+// Les signalements envoyés sont gardés (sans mes coordonnées) : ils servent à la modération et à la sécurité des membres.
+export const purgeMessages = () => set({ ...state, conversations: [], messages: {}, blocked: [] });

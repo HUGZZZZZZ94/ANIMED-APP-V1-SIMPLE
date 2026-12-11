@@ -39,7 +39,7 @@ function ShippingLabelScreen() {
       </View>
 
       {/* Bordereau */}
-      <View style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 16, borderWidth: 2, borderColor: colors.dark, borderStyle: 'dashed', gap: 12 }}>
+      <View style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 16, borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed', gap: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontWeight: '800', fontSize: 18, color: colors.red }}>Mondial Relay</Text>
           <Text style={{ fontWeight: '800' }}>Commande {o.id}</Text>
@@ -58,7 +58,7 @@ function ShippingLabelScreen() {
       </View>
 
       {/* Étapes */}
-      <View style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 16, gap: 8 }}>
+      <View style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 16, gap: 8 }}>
         <Text style={{ fontWeight: '800', fontSize: 16 }}>Comment expédier</Text>
         {[
           'Emballe soigneusement l’article (protège les parties fragiles).',

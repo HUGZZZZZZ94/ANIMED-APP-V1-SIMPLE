@@ -62,10 +62,10 @@ function PreferencesScreen() {
                         onPress={() => togglePreference(s.key, o.value as never)}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: on }}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.red, backgroundColor: on ? colors.red : 'transparent' }}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.dark : colors.white }}
                       >
                         {on && <Ionicons name="checkmark" size={14} color={colors.cream} />}
-                        <Text style={{ fontWeight: '700', color: on ? colors.cream : colors.red }}>{o.label}</Text>
+                        <Text style={{ fontWeight: '700', color: on ? colors.cream : colors.dark }}>{o.label}</Text>
                       </Pressable>
                     );
                   })}
@@ -93,7 +93,7 @@ function PreferencesScreen() {
 }
 
 function Card({ children }: { children: ReactNode }) {
-  return <View style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 16 }}>{children}</View>;
+  return <View style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 16 }}>{children}</View>;
 }
 
 export default function PreferencesPage() {

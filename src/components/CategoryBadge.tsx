@@ -10,11 +10,12 @@ import { colors, radius } from '../theme';
 
 // Icône ANIMED d'une catégorie, ronde. Les fichiers ont une petite marge transparente
 // autour du rond : on l'agrandit légèrement dans un cadre rond pour qu'il le remplisse.
-export function CategoryArt({ category, size }: { category: string; size: number }) {
+// ring : contour encre (grilles de catégories).
+export function CategoryArt({ category, size, ring }: { category: string; size: number; ring?: boolean }) {
   const source = CATEGORY_IMAGES[category];
   if (!source) return null;
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.red, borderWidth: ring ? 2 : 0, borderColor: colors.dark }}>
       <Image source={source} style={{ width: size * 1.12, height: size * 1.12 }} contentFit="contain" accessibilityIgnoresInvertColors />
     </View>
   );
@@ -29,7 +30,7 @@ export function CategoryBadge({ category, style, link = true }: { category: stri
   return (
     <Pressable
       disabled={!link}
-      onPress={() => router.push({ pathname: '/discover/[slug]', params: { slug: info.slug } })}
+      onPress={() => router.push({ pathname: '/discover/[slug]', params: { slug: info.slug } }, { withAnchor: true })}
       accessibilityRole={link ? 'link' : undefined}
       accessibilityLabel={`Catégorie ${info.label}`}
       style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingLeft: 4, paddingRight: 12, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.dark }, style]}

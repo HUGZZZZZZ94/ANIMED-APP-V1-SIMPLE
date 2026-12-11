@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { TextInput } from '../src/components/TextInput';
 import { Pressable } from '../src/components/Pressable';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -51,7 +52,7 @@ function EditProfileScreen() {
           onRemove={banner ? () => setBanner(undefined) : undefined}
         />
 
-        <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white }}>
+        <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <Ionicons name="chatbox-ellipses-outline" size={22} color={colors.red} />
             <Text style={{ flex: 1, fontWeight: '800', fontSize: 16 }}>À propos de moi</Text>
@@ -86,7 +87,7 @@ function Section({ icon, title, hint, onPick, onRemove }: {
   icon: keyof typeof Ionicons.glyphMap; title: string; hint: string; onPick: () => void; onRemove?: () => void;
 }) {
   return (
-    <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, gap: 10 }}>
+    <View style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 10 }}>
       <Pressable onPress={onPick} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Ionicons name={icon} size={22} color={colors.red} />
         <View style={{ flex: 1 }}>

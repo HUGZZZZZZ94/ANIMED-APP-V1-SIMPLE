@@ -5,7 +5,7 @@
 // Lecteurs d'écran : actions « Déplacer avant / après » et « Photo principale » sur chaque photo.
 import { useEffect, useRef, useState } from 'react';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import { Animated, LayoutAnimation, Text, View } from 'react-native';
+import { Animated, LayoutAnimation, Text, View, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable } from './Pressable';
 import { pickPhotos, PicView } from './PhotoPicker';
@@ -14,7 +14,7 @@ import { tapHaptic } from '../lib/haptics';
 import type { Pic } from '../lib/commissions';
 import { colors, radius } from '../theme';
 
-export const MAX_LISTING_PHOTOS = 15;
+export const MAX_LISTING_PHOTOS = 20;
 const GAP = 8;
 
 const move = <T,>(list: T[], from: number, to: number) => {
@@ -174,7 +174,8 @@ function SortableTile({ pic, index, total, size, position, isCover, dragging, an
     <GestureDetector gesture={gesture}>
       <Animated.View
         accessible
-        accessibilityRole="button"
+        // Web : pas de rôle bouton (il contient déjà le bouton « Retirer », un bouton ne peut pas en contenir un autre).
+        accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
         accessibilityLabel={`Photo ${n} sur ${total}${isCover ? ', photo principale' : ''}. Maintiens puis fais glisser pour la déplacer.`}
         accessibilityActions={[
           ...(index > 0 ? [{ name: 'cover', label: 'En faire la photo principale' }, { name: 'before', label: 'Déplacer avant' }] : []),
@@ -204,7 +205,7 @@ function SortableTile({ pic, index, total, size, position, isCover, dragging, an
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={`Retirer la photo ${n}`}
-            style={{ position: 'absolute', top: 4, right: 4, backgroundColor: colors.white, borderRadius: 12 }}
+            style={{ position: 'absolute', top: 4, right: 4, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 12 }}
           >
             <Ionicons name="close-circle" size={22} color={colors.dark} />
           </Pressable>

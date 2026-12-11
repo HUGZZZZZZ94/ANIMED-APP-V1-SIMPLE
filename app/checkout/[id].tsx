@@ -1,11 +1,12 @@
 import { ReactNode, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { TextInput } from '../../src/components/TextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { successHaptic } from '../../src/lib/haptics';
 import { Pressable } from '../../src/components/Pressable';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { articleById, memberById } from '../../src/data/mock';
+import { articleById } from '../../src/data/mock';
 import { Button, Photo } from '../../src/components/ui';
 import { AuthGate } from '../../src/components/AuthGate';
 import { Address, formatAddress, useAccount } from '../../src/lib/account';
@@ -14,9 +15,9 @@ import { useAvailability } from '../../src/lib/availability';
 import { placeOrder } from '../../src/lib/orders';
 import { buyerFees, eur } from '../../src/lib/pricing';
 import { RelayPoint, relayPointsNear } from '../../src/lib/relay';
-import { WEIGHT_BRACKETS } from '../../src/lib/shipping';
+import { shippingFor } from '../../src/lib/shipping';
 import { agreedPriceFor, useStore } from '../../src/lib/store';
-import { colors, radius } from '../../src/theme';
+import { colors, radius, fonts } from '../../src/theme';
 
 type PayMethod = 'card' | 'apple' | 'google';
 type Billing = Pick<Address, 'fullName' | 'street' | 'zip' | 'city' | 'country'>;
@@ -56,7 +57,6 @@ const PROMO_CODES: Record<string, { label: string; discount: (price: number) => 
   ANIMED5: { label: '-5 € sur l’article', discount: (p) => Math.min(5, p) },
 };
 
-const shippingFor = (kg: number) => WEIGHT_BRACKETS.find((b) => kg <= b.max)?.price ?? WEIGHT_BRACKETS[WEIGHT_BRACKETS.length - 1].price;
 
 // Écran d'achat, dans l'ordre :
 // 1. e-mail · 2. adresse de livraison (reprise du profil, modifiable) · 3. facturation (même adresse ou autre)
@@ -73,11 +73,8 @@ function CheckoutScreen() {
   const agreed = agreedPriceFor(id)?.amount ?? a.price; // prix convenu : réservé à cet acheteur pendant 48 h
   const f = buyerFees(agreed, a.category);
   const digital = a.category === 'Patrons';
-  // Mode de livraison : point relais Mondial Relay, ou remise en main propre (gratuite, paiement sécurisé).
-  const [delivery, setDelivery] = useState<'relay' | 'hand'>('relay');
-  const hand = !digital && delivery === 'hand';
-  const sellerCity = memberById(a.sellerId).city;
-  const shipping = digital || hand ? 0 : shippingFor(a.weight);
+  // Livraison : point relais Mondial Relay (patrons : fichier à télécharger, sans frais de port).
+  const shipping = digital ? 0 : shippingFor(a.weight);
   const [promoInput, setPromoInput] = useState('');
   const [promo, setPromo] = useState<string | null>(null);
   const [promoError, setPromoError] = useState('');
@@ -108,13 +105,15 @@ function CheckoutScreen() {
   const setBlockY = (key: string, y: number) => { blockY.current[key] = y; };
 
   const address = account.address;
+  // Adresse de facturation saisie à la main : case décochée, ou patron sans adresse enregistrée sur le profil.
+  const otherBilling = !sameBilling || (digital && !address);
   const errors = {
     email: !EMAIL_RE.test(email.trim()) ? 'Adresse e-mail invalide.' : undefined,
-    // En main propre, l'adresse ne sert qu'à la facturation (si « même adresse » est coché).
-    address: !address && (!hand || sameBilling) ? (hand ? 'Renseigne ton adresse (facturation).' : 'Renseigne ton adresse de livraison.') : undefined,
-    billing: !sameBilling && (!billing.fullName.trim() || !billing.street.trim() || !/^\d{5}$/.test(billing.zip) || !billing.city.trim())
+    // Patron (fichier) : pas d'adresse de livraison, seulement la facturation (bloc unique, voir otherBilling).
+    address: !digital && !address ? 'Renseigne ton adresse de livraison.' : undefined,
+    billing: otherBilling && (!billing.fullName.trim() || !billing.street.trim() || !/^\d{5}$/.test(billing.zip) || !billing.city.trim())
       ? 'Complète l’adresse de facturation (code postal à 5 chiffres).' : undefined,
-    relay: !digital && !hand && !relay ? 'Choisis un point de retrait.' : undefined,
+    relay: !digital && !relay ? 'Choisis un point de retrait.' : undefined,
     card: method === 'card' && (!luhnOk(card.number) || !expiryOk(card.expiry) || !/^\d{3,4}$/.test(card.cvc) || !card.name.trim())
       ? 'Vérifie les informations de ta carte.' : undefined,
   };
@@ -133,7 +132,7 @@ function CheckoutScreen() {
     }
     setPaying(true);
     setTimeout(() => { // simulation du paiement
-      setOrderId(placeOrder(a.id, a.sellerId, total, hand ? 'hand' : 'relay'));
+      setOrderId(placeOrder(a.id, a.sellerId, total, digital ? 'digital' : 'relay'));
       successHaptic();
       setPaying(false);
     }, 1500);
@@ -144,20 +143,22 @@ function CheckoutScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.cream, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
         <Ionicons name="checkmark-circle" size={56} color={colors.green} />
-        <Text style={{ fontWeight: '900', fontSize: 22, textAlign: 'center' }}>Commande confirmée !</Text>
+        <Text style={{ fontFamily: fonts.display, fontSize: 22, textAlign: 'center' }}>Commande confirmée !</Text>
         <Text style={{ color: colors.grey, textAlign: 'center', lineHeight: 20, maxWidth: 320 }}>
           {a.title} · {eur(total)}{'\n'}Un récapitulatif a été envoyé à {email.trim()}.
-          {!digital && !hand && relay ? `\nLivraison au point relais : ${relay.name}.` : ''}
+          {!digital && relay ? `\nLivraison au point relais : ${relay.name}.` : ''}
         </Text>
-        {hand && (
-          <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.white, maxWidth: 360, marginTop: 4 }}>
-            <Ionicons name="key-outline" size={22} color={colors.red} />
-            <Text style={{ flex: 1, lineHeight: 20 }}>
-              Remise en main propre : convenez d’un rendez-vous avec le vendeur. Ton <Text style={{ fontWeight: '800' }}>code de remise</Text> est dans « Suivre ma commande » : donne-le seulement après avoir vérifié l’article.
-            </Text>
+        {digital && (
+          <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, maxWidth: 360, marginTop: 4 }}>
+            <Ionicons name="cloud-download-outline" size={22} color={colors.red} />
+            <Text style={{ flex: 1, lineHeight: 20 }}>Ton patron est prêt : télécharge-le dès maintenant dans ton historique d’achats.</Text>
           </View>
         )}
-        <Button label="Suivre ma commande" onPress={() => router.replace('/orders')} style={{ marginTop: 12, alignSelf: 'stretch' }} />
+        <Button
+          label={digital ? 'Télécharger mon patron' : 'Suivre ma commande'}
+          onPress={() => router.replace({ pathname: '/orders', params: { tab: 'placed' } })}
+          style={{ marginTop: 12, alignSelf: 'stretch' }}
+        />
         <Button label="Continuer mes achats" kind="outline" onPress={() => router.navigate('/')} style={{ alignSelf: 'stretch' }} />
         <Text style={{ color: colors.grey, fontSize: 12, marginTop: 6 }}>Maquette : aucun paiement réel n’a été effectué.</Text>
       </View>
@@ -189,6 +190,13 @@ function CheckoutScreen() {
             <Text style={{ color: colors.grey, fontSize: 12 }}>{eur(agreed)} · couvert par la Protection acheteurs</Text>
           </View>
         </View>
+        {digital && (
+          // Patron : pas de livraison, simple rappel du téléchargement
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginBottom: 12, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
+            <Ionicons name="cloud-download-outline" size={22} color={colors.red} />
+            <Text style={{ flex: 1, lineHeight: 20 }}>Fichier à télécharger dans ton historique d’achats dès le paiement (3 téléchargements). Pas de colis.</Text>
+          </View>
+        )}
 
         {/* 1. E-mail */}
         <Block step={1} title="Adresse e-mail" error={blockHasError('email')} id="email" onY={setBlockY}>
@@ -202,12 +210,52 @@ function CheckoutScreen() {
             autoComplete="email"
             style={[input, tried && errors.email ? { borderColor: colors.red } : null]}
           />
-          <Text style={{ color: colors.grey, fontSize: 12, marginTop: 6 }}>Pour la confirmation de commande et le suivi du colis.</Text>
+          <Text style={{ color: colors.grey, fontSize: 12, marginTop: 6 }}>{digital ? 'Pour la confirmation de commande.' : 'Pour la confirmation de commande et le suivi du colis.'}</Text>
           {showError(errors.email)}
         </Block>
 
+        {digital ? (
+          // Patron : un seul bloc « Facturation » (adresse du profil, ou une autre saisie ici)
+          <Block step={2} title="Facturation" error={blockHasError('billing')} id="billing" onY={setBlockY}>
+            {address && sameBilling ? (
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                <Ionicons name="receipt-outline" size={20} color={colors.red} style={{ marginTop: 2 }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '700' }}>{address.fullName}</Text>
+                  <Text style={{ color: colors.grey, marginTop: 2 }}>{formatAddress(address)}</Text>
+                </View>
+                <Pressable onPress={() => setSameBilling(false)} hitSlop={8} accessibilityRole="button">
+                  <Text style={{ color: colors.red, fontWeight: '800' }}>Changer</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+              <View style={{ marginTop: 6 }}>
+                <SmallInput label="Nom et prénom" value={billing.fullName} onChange={(t) => setBilling((b) => ({ ...b, fullName: t }))} autoComplete="name" />
+                <SmallInput label="Adresse" value={billing.street} onChange={(t) => setBilling((b) => ({ ...b, street: t }))} autoComplete="street-address" />
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ width: 110 }}>
+                    <SmallInput label="Code postal" value={billing.zip} onChange={(t) => setBilling((b) => ({ ...b, zip: digits(t).slice(0, 5) }))} keyboardType="number-pad" autoComplete="postal-code" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <SmallInput label="Ville" value={billing.city} onChange={(t) => setBilling((b) => ({ ...b, city: t }))} />
+                  </View>
+                </View>
+                <SmallInput label="Pays" value={billing.country} onChange={(t) => setBilling((b) => ({ ...b, country: t }))} />
+              </View>
+                {address && (
+                  <Pressable onPress={() => setSameBilling(true)} accessibilityRole="button" style={{ marginTop: 10, alignSelf: 'flex-start' }}>
+                    <Text style={{ color: colors.red, fontWeight: '800' }}>Utiliser mon adresse enregistrée</Text>
+                  </Pressable>
+                )}
+              </>
+            )}
+            {showError(errors.billing)}
+          </Block>
+        ) : (
+          <>
         {/* 2. Adresse de livraison (reprise du profil) */}
-        <Block step={2} title={hand ? 'Ton adresse' : 'Adresse de livraison'} error={blockHasError('address')} id="address" onY={setBlockY}>
+        <Block step={2} title={digital ? 'Ton adresse' : 'Adresse de livraison'} error={blockHasError('address')} id="address" onY={setBlockY}>
           {address ? (
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
               <Ionicons name="home-outline" size={20} color={colors.red} style={{ marginTop: 2 }} />
@@ -253,51 +301,21 @@ function CheckoutScreen() {
           {showError(errors.billing)}
         </Block>
 
-        {/* 4. Mode de livraison */}
-        {digital ? (
-          <Block step={4} title="Livraison">
-            <Text>Patron numérique : fichier disponible au téléchargement après le paiement. Pas de frais de port.</Text>
-          </Block>
-        ) : (
-          <Block step={4} title="Mode de livraison" error={blockHasError('delivery')} id="delivery" onY={setBlockY}>
-            {/* Choix du mode : point relais (payant) ou remise en main propre (gratuite) */}
-            <DeliveryOption
-              selected={!hand}
-              onPress={() => setDelivery('relay')}
-              icon="cube-outline"
-              title="Mondial Relay · Point relais"
-              text="Livraison estimée en 3 à 5 jours ouvrés"
-              price={eur(shippingFor(a.weight))}
-            />
-            <DeliveryOption
-              selected={hand}
-              onPress={() => setDelivery('hand')}
-              icon="hand-left-outline"
-              title="Remise en main propre"
-              text={sellerCity ? `Rendez-vous avec le vendeur · ${sellerCity}` : 'Rendez-vous avec le vendeur'}
-              price="Gratuit"
-            />
+          </>
+        )}
 
-            {hand ? (
-              // Paiement sécurisé : l'argent reste chez ANIMED jusqu'à la remise (code donné au vendeur).
-              <View style={{ marginTop: 12, padding: 12, borderRadius: radius.md, backgroundColor: colors.successBg, gap: 8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="shield-checkmark" size={20} color={colors.successText} />
-                  <Text style={{ fontWeight: '800', color: colors.successText }}>Paiement sécurisé</Text>
-                </View>
-                {[
-                  'Tu paies maintenant dans l’app : ANIMED garde l’argent, le vendeur ne le reçoit pas encore.',
-                  'Convenez d’un rendez-vous par messagerie, de préférence dans un lieu public.',
-                  'Sur place, vérifie l’article puis donne ton code de remise au vendeur : c’est ce qui déclenche son paiement.',
-                ].map((t, i) => (
-                  <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
-                    <Text style={{ fontWeight: '800', color: colors.successText }}>{i + 1}.</Text>
-                    <Text style={{ flex: 1, lineHeight: 20 }}>{t}</Text>
-                  </View>
-                ))}
-                <Text style={{ color: colors.grey, fontSize: 12 }}>Ne donne jamais ton code avant d’avoir l’article en main, et ne paie jamais en dehors de l’app.</Text>
+        {/* 4. Mode de livraison */}
+        {!digital && (
+          <Block step={4} title="Livraison" error={blockHasError('delivery')} id="delivery" onY={setBlockY}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name="cube-outline" size={20} color={colors.dark} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800' }}>Mondial Relay · Point relais</Text>
+                <Text style={{ color: colors.grey, fontSize: 12 }}>Livraison estimée en 3 à 5 jours ouvrés</Text>
               </View>
-            ) : (
+              <Text style={{ fontWeight: '800' }}>{eur(shippingFor(a.weight))}</Text>
+            </View>
+
               <>
                 <Text style={{ fontWeight: '700', marginTop: 14, marginBottom: 6 }}>Point de retrait</Text>
                 {relay ? (
@@ -320,13 +338,12 @@ function CheckoutScreen() {
                   />
                 )}
               </>
-            )}
             {showError(errors.relay)}
           </Block>
         )}
 
         {/* 5. Paiement */}
-        <Block step={5} title="Paiement" error={blockHasError('payment')} id="payment" onY={setBlockY}>
+        <Block step={digital ? 3 : 5} title="Paiement" error={blockHasError('payment')} id="payment" onY={setBlockY}>
           <PayOption icon="card-outline" label="Carte bancaire" sub="CB, Visa, Mastercard" selected={method === 'card'} onPress={() => setMethod('card')} />
           {method === 'card' && (
             <View style={{ marginTop: 4, marginBottom: 8 }}>
@@ -410,7 +427,7 @@ function CheckoutScreen() {
             <Text style={{ fontWeight: '800' }}>Sous-total</Text>
             <Text style={{ fontWeight: '800' }}>{eur(subtotal)}</Text>
           </View>
-          <Line k={digital ? 'Livraison' : hand ? 'Remise en main propre' : 'Frais de transport (Mondial Relay)'} v={digital || hand ? 'Gratuite' : eur(shipping)} />
+          <Line k={digital ? 'Téléchargement' : 'Frais de transport (Mondial Relay)'} v={digital ? 'Gratuit' : eur(shipping)} />
           <View style={{ height: 1, backgroundColor: colors.line, marginVertical: 8 }} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ fontWeight: '800', fontSize: 18 }}>Total</Text>
@@ -419,7 +436,7 @@ function CheckoutScreen() {
         </Block>
 
         <Text style={{ color: colors.grey, fontSize: 12, textAlign: 'center', marginTop: 4 }}>
-          {hand ? 'Ton paiement est conservé par ANIMED jusqu’à la remise de l’article (code de remise).' : 'Ton paiement est conservé par ANIMED jusqu’à la bonne réception de l’article.'}
+          {digital ? 'Ton paiement est conservé par ANIMED jusqu’à 48 h après ton premier téléchargement : le temps de vérifier le fichier.' : 'Ton paiement est conservé par ANIMED jusqu’à la bonne réception de l’article.'}
         </Text>
       </ScrollView>
 
@@ -431,7 +448,7 @@ function CheckoutScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View>
             <Text style={{ color: colors.grey, fontSize: 12 }}>Total</Text>
-            <Text style={{ fontWeight: '900', fontSize: 18 }}>{eur(total)}</Text>
+            <Text style={{ fontFamily: fonts.display, fontSize: 18 }}>{eur(total)}</Text>
           </View>
           {method === 'card' || paying ? (
             <Button label={paying ? 'Paiement…' : 'Payer'} loading={paying} onPress={pay} style={{ flex: 1 }} />
@@ -457,7 +474,7 @@ function Block({ step, title, children, error, id, onY }: { step?: number; title
   return (
     <View
       onLayout={onY && id ? (e) => onY(id, e.nativeEvent.layout.y) : undefined}
-      style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 14, marginBottom: 12, borderWidth: 2, borderColor: error ? colors.red : 'transparent' }}
+      style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 14, marginBottom: 12, borderWidth: error ? 2 : 1, borderColor: error ? colors.red : colors.line }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
         {step ? (
@@ -513,28 +530,6 @@ function PayOption({ icon, label, sub, selected, onPress, last }: {
   );
 }
 
-// Option de livraison (bouton radio) : icône, titre, détail, prix.
-function DeliveryOption({ selected, onPress, icon, title, text, price }: {
-  selected: boolean; onPress: () => void; icon: keyof typeof Ionicons.glyphMap; title: string; text: string; price: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginTop: 8, borderRadius: 12, borderWidth: 2, borderColor: selected ? colors.red : colors.line, backgroundColor: selected ? colors.cream : colors.white }}
-    >
-      <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={22} color={selected ? colors.red : colors.grey} />
-      <Ionicons name={icon} size={20} color={colors.dark} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: '800' }}>{title}</Text>
-        <Text style={{ color: colors.grey, fontSize: 12 }}>{text}</Text>
-      </View>
-      <Text style={{ fontWeight: '800', color: price === 'Gratuit' ? colors.green : colors.dark }}>{price}</Text>
-    </Pressable>
-  );
-}
-
 // Choix du point de retrait Mondial Relay (liste de démo ; carte et API à brancher).
 function RelaySheet({ points, selected, onPick, onClose }: { points: RelayPoint[]; selected?: string; onPick: (p: RelayPoint) => void; onClose: () => void }) {
   return (
@@ -542,7 +537,7 @@ function RelaySheet({ points, selected, onPick, onClose }: { points: RelayPoint[
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} accessibilityLabel="Fermer" />
       <View style={{ backgroundColor: colors.cream, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '80%' }}>
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 36, gap: 10 }}>
-          <Text style={{ fontSize: 22, fontWeight: '900' }}>Points relais près de chez toi</Text>
+          <Text style={{ fontSize: 22, fontFamily: fonts.display }}>Points relais près de chez toi</Text>
           <Text style={{ color: colors.grey, fontSize: 12 }}>Liste de démonstration : la carte Mondial Relay sera intégrée plus tard.</Text>
           {points.map((p) => {
             const on = p.id === selected;
@@ -552,7 +547,7 @@ function RelaySheet({ points, selected, onPick, onClose }: { points: RelayPoint[
                 onPress={() => onPick(p)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
-                style={{ flexDirection: 'row', gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 2, borderColor: on ? colors.red : 'transparent' }}
+                style={{ flexDirection: 'row', gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 2, borderColor: on ? colors.red : colors.line }}
               >
                 <Ionicons name="location-outline" size={22} color={colors.red} />
                 <View style={{ flex: 1 }}>
