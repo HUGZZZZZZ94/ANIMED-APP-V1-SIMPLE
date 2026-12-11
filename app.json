@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "ANIMED",
+    "slug": "animed-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#CC392B",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "scheme": "animed",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#CC392B"
+        }
+      ],
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ANIMED accède à tes photos et vidéos pour que tu puisses les envoyer dans la messagerie.",
+          "cameraPermission": "ANIMED utilise l’appareil photo pour que tu puisses photographier ou filmer un article et l’envoyer dans la messagerie.",
+          "microphonePermission": "ANIMED utilise le micro pour enregistrer le son des vidéos que tu envoies dans la messagerie."
+        }
+      ],
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 220,
+          "backgroundColor": "#FBF3E0"
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

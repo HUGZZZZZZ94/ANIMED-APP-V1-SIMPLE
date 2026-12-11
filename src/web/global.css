@@ -1,0 +1,25 @@
+/* Version web uniquement : la page reste fixe horizontalement.
+   - overflow-x: hidden : un élément qui dépasse légèrement (carrousel, bandeau) ne fait plus glisser la page.
+   - overscroll-behavior : supprime l'effet élastique et le « glisser pour revenir » du navigateur.
+   Les carrousels horizontaux (articles, créateurs…) défilent toujours normalement. */
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+/* Sur un écran large (ordinateur, tablette), l'app garde un format téléphone, centrée :
+   les boutons et les listes restent à portée de vue au lieu de s'étirer sur toute la largeur. */
+@media (min-width: 700px) {
+  body {
+    background-color: #E9E1D2;
+  }
+  #root {
+    max-width: 520px;
+    margin: 0 auto;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.12);
+  }
+}
