@@ -196,6 +196,11 @@ export const memberById = (id: string) => members.find((m) => m.id === id)!;
 // Annonces supprimées par leur vendeur : retirées du catalogue mais gardées ici pour les commandes,
 // conversations et notifications qui les mentionnent encore.
 export const deletedArticles: Article[] = [];
+// Recherche sûre pour un identifiant venu d'un lien (partagé, notification, URL saisie) : peut ne rien trouver.
+export const findArticle = (id: unknown): Article | undefined =>
+  typeof id === 'string' ? articles.find((a) => a.id === id) ?? deletedArticles.find((a) => a.id === id) : undefined;
+export const findMember = (id: unknown): Member | undefined => (typeof id === 'string' ? members.find((m) => m.id === id) : undefined);
+// Accès direct pour un identifiant issu des données elles-mêmes (toujours valide).
 export const articleById = (id: string) => (articles.find((a) => a.id === id) ?? deletedArticles.find((a) => a.id === id))!;
 export const licences = ['Genshin Impact', 'League of Legends', 'Jujutsu Kaisen', 'One Piece', 'Naruto', 'Zelda', 'Disney', 'Honkai Star Rail', 'Demon Slayer', 'Final Fantasy', 'Original'];
 // Ajout d'une licence par un vendeur : elle rejoint la liste (mock, en mémoire) et sera proposée aux dépôts suivants.

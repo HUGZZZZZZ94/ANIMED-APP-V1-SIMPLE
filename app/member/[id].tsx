@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { NotFound } from '../../src/components/ScreenStates';
 import { FlatList, Modal, ScrollView, Text, View } from 'react-native';
 import { Pressable } from '../../src/components/Pressable';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Article, Member, memberById } from '../../src/data/mock';
+import { Article, Member, memberById, findMember } from '../../src/data/mock';
 import { Review, reviewsOf } from '../../src/data/reviews';
 import { reviewsForSeller, useOrders } from '../../src/lib/orders';
 import { commissionDetailsOf, formatSiret, isVerifiedPro, servicePriceLabel, slotsLabel, useMyCommissions } from '../../src/lib/commissions';
@@ -28,8 +29,10 @@ type Tab = 'listings' | 'reviews' | 'commissions' | 'blog' | 'about';
 export default function MemberScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   useProfileVersion();
+  const member = findMember(id);
+  if (!member) return <NotFound title="Membre introuvable" message="Ce profil n’existe pas." />;
   // Compte supprimé : plus aucune donnée de profil affichée.
-  if (memberById(id)?.deleted) {
+  if (member.deleted) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
         <Stack.Screen options={{ title: 'Membre supprimé' }} />
@@ -100,7 +103,7 @@ function MemberProfile() {
       <View style={{ alignItems: 'center', paddingHorizontal: 16 }}>
         <Text style={{ fontFamily: fonts.display, fontSize: 22, marginTop: 10 }}>{m.name}</Text>
         {m.username ? <Text style={{ color: colors.grey }}>@{m.username}</Text> : null}
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 }}>
           {isCreator(m) ? <CreatorBadge /> : <Badge label={m.status.toUpperCase()} tone="red" />}
           {m.commissions && (
             // Toucher le badge ouvre l'onglet Commissions du profil.

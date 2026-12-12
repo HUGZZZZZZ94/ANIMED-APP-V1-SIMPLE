@@ -52,6 +52,10 @@ export const OFF_PLATFORM_WARNING =
 // Un lien peut être fabriqué par n'importe qui : on n'accepte que des identifiants au format attendu.
 export const isSafeId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
 
+// Chemin interne à l'app (« /article/a1 ») : pas de schéma (https:, javascript:…) ni de domaine (« //site »).
+export const isInternalPath = (url: unknown): url is string =>
+  typeof url === 'string' && url.length <= 512 && /^\/(?!\/)[A-Za-z0-9\-._~/?=&%[\]]*$/.test(url);
+
 // ─── Appels au serveur ANIMED ─────────────────────────────────────────────────────────────────
 // - HTTPS obligatoire (sauf serveur local de développement) : rien ne circule en clair ;
 // - délai maximal : l'app ne reste pas bloquée si le serveur ne répond pas ;

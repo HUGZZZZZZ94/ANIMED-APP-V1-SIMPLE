@@ -1,4 +1,5 @@
 import { ReactNode, useState } from 'react';
+import { NotFound } from '../../src/components/ScreenStates';
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { TextInput } from '../../src/components/TextInput';
 import { Pressable } from '../../src/components/Pressable';
@@ -25,7 +26,7 @@ function ChatInfoScreen() {
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
 
-  if (!conv) return <Text style={{ padding: 20, color: colors.grey }}>Cette conversation n’existe plus.</Text>;
+  if (!conv) return <NotFound title="Conversation introuvable" message="Cette conversation n’existe pas ou a été supprimée." />;
 
   const m = memberById(conv.otherId);
   const a = articleById(conv.articleId);

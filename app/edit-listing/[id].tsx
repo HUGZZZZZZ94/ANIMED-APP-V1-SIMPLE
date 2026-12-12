@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { NotFound } from '../../src/components/ScreenStates';
 import { ScrollView, Text } from 'react-native';
 import { TextInput } from '../../src/components/TextInput';
 import { showAlert } from '../../src/lib/dialog';
 import { useConfirmLeave } from '../../src/lib/confirmLeave';
 import { toast } from '../../src/lib/toast';
 import { router, useLocalSearchParams } from 'expo-router';
-import { addLicence, articleById, articlePhotos, licences } from '../../src/data/mock';
+import { addLicence, articleById, articlePhotos, licences, findArticle } from '../../src/data/mock';
 import { ListingPhotos } from '../../src/components/ListingPhotos';
 import type { Pic } from '../../src/lib/commissions';
 import { Button } from '../../src/components/ui';
@@ -92,6 +93,8 @@ function EditListingScreen() {
 }
 
 export default function EditListing() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  if (!findArticle(id)) return <NotFound title="Annonce introuvable" message="Cette annonce n’existe pas ou a été supprimée par son vendeur." />;
   return (
     <AuthGate icon="create-outline" title="Modifier une annonce" text="Connecte-toi pour modifier tes annonces.">
       <EditListingScreen />

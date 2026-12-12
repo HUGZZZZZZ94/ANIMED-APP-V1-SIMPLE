@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { NotFound } from '../../src/components/ScreenStates';
 import { FlatList, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { Pressable } from '../../src/components/Pressable';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,14 +25,16 @@ import { CommissionChat } from '../../src/components/CommissionChat';
 function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { conversations } = useStore();
-  const conv = conversations.find((c) => c.id === id) ?? conversations[0];
+  const conv = conversations.find((c) => c.id === id);
+  // Conversation inconnue ou supprimée : jamais d'affichage d'une autre conversation à la place.
+  if (!conv) return <NotFound title="Conversation introuvable" message="Cette conversation n’existe pas ou a été supprimée." />;
   return conv.requestId ? <CommissionChat conv={conv} /> : <ArticleChat />;
 }
 
 function ArticleChat() {
   const { id, offer } = useLocalSearchParams<{ id: string; offer?: string }>();
   const { conversations, messages } = useStore();
-  const conv = conversations.find((c) => c.id === id) ?? conversations[0];
+  const conv = conversations.find((c) => c.id === id)!; // vérifiée par ChatScreen
   const a = articleById(conv.articleId);
   const other = memberById(conv.otherId);
   const list = messages[conv.id] ?? [];

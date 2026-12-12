@@ -1,4 +1,5 @@
 import { ScrollView, Text, View } from 'react-native';
+import { NotFound } from '../../src/components/ScreenStates';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { articleById, memberById } from '../../src/data/mock';
@@ -22,7 +23,8 @@ function ShippingLabelScreen() {
   const { orders } = useOrders();
   const account = useAccount();
   const o = orders.find((x) => x.id === id);
-  if (!o) return <Text style={{ padding: 24, textAlign: 'center', color: colors.grey }}>Commande introuvable.</Text>;
+  // Bordereau : uniquement pour une de mes ventes.
+  if (!o || o.kind !== 'received') return <NotFound title="Commande introuvable" message="Ce bordereau ne correspond à aucune de tes ventes." />;
 
   const a = articleById(o.articleId);
   const buyer = memberById(o.otherId);

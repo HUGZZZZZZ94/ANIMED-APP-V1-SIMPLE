@@ -1,4 +1,4 @@
-import { router, Stack, useSegments } from 'expo-router';
+import { type ErrorBoundaryProps, type Href, router, Stack, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { listenPushTaps } from '../src/lib/push';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,15 +8,26 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../src/web/globalStyles'; // web : empêche la page de glisser de gauche à droite
 import { colors, fonts } from '../src/theme';
+import { ScreenError } from '../src/components/ScreenStates';
+import { isInternalPath } from '../src/lib/security';
 import { useFonts, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 
 // Écrans où la barre du bas n'est pas ajoutée : les onglets (ils ont déjà la leur), la connexion (fenêtre modale),
 // et les écrans qui ont leur propre barre en bas (zone de saisie d'une conversation, paiement).
 const NO_FOOTER = ['(tabs)', 'auth', 'chat', 'checkout'];
 
+// Erreur inattendue : message clair au lieu d'un écran blanc.
+// - ErrorBoundary : erreurs de la racine elle-même ;
+// - screenErrorBoundary : erreur dans un écran, la barre d'onglets et les en-têtes restent affichés.
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <ScreenError {...props} />;
+}
+export const unstable_settings = { screenErrorBoundary: ScreenError };
+
 export default function RootLayout() {
   // Notification push touchée : ouvre l'écran concerné (message, commande, demande…).
-  useEffect(() => listenPushTaps((url) => router.push(url as never)), []);
+  // Seuls les chemins internes à l'app sont ouverts (une notification ne peut pas renvoyer vers un site externe).
+  useEffect(() => listenPushTaps((url) => { if (isInternalPath(url)) router.push(url as Href); }), []);
   const segments = useSegments();
   // Barre du bas sur tous les écrans ouverts par-dessus les onglets (article, profil d'un membre, recherche…).
   const showFooter = segments.length > 0 && !NO_FOOTER.includes(segments[0]);

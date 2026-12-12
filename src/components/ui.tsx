@@ -169,8 +169,9 @@ export function SellerRow({ id, card }: { id: string; card?: boolean }) {
       <MiniAvatar m={m} />
       <View style={{ flex: 1 }}>
         {card && <Text style={s.cardSub}>Vendu par</Text>}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ fontWeight: '800' }}>{m.name}</Text>
+        {/* flexWrap : sur un écran étroit, le badge passe à la ligne au lieu de recouvrir « Voir le profil » */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2 }}>
+          <Text style={{ fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{m.name}</Text>
           {isCreator(m) && <CreatorBadge size="sm" />}
         </View>
         <Text style={s.cardSub}>{m.reviews ? `★ ${m.rating} (${m.reviews} avis)` : 'Pas encore d’évaluations'}{isCreator(m) ? '' : ` · ${m.status}`}</Text>

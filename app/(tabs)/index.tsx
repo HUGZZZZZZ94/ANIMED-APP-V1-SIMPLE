@@ -82,7 +82,7 @@ export default function Home() {
       <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         {/* Bandeau d'accueil */}
         <View style={{ backgroundColor: colors.red, borderRadius: 20, padding: 18, overflow: 'hidden' }}>
-          <Text style={[type.display, { color: colors.cream, fontSize: 28, lineHeight: 30 }]}>Ton costume{'\n'}a déjà servi ?</Text>
+          <Text style={[type.display, { color: colors.cream, fontSize: 28, lineHeight: 34 }]}>Ton costume{'\n'}a déjà servi ?</Text>
           <Text style={{ color: colors.cream, marginTop: 8, marginBottom: 14, maxWidth: 260, lineHeight: 20 }}>Donne-lui une deuxième convention. Cosplays, perruques, accessoires et patrons de seconde main.</Text>
           <Pressable
             onPress={() => router.navigate('/sell')}

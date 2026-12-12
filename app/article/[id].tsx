@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { NotFound } from '../../src/components/ScreenStates';
 import { ScrollView, Text, View } from 'react-native';
 import { Pressable } from '../../src/components/Pressable';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Article, articleById, articlePhotos, memberById } from '../../src/data/mock';
+import { Article, articleById, articlePhotos, memberById, findArticle } from '../../src/data/mock';
 import { PhotoGallery } from '../../src/components/PhotoGallery';
 import { ArticleCarousel, Badge, Button, HomeFallback, LikeButton, SectionHeader, SellerRow } from '../../src/components/ui';
 import { buyerFees, eur } from '../../src/lib/pricing';
@@ -28,7 +29,13 @@ const Line = ({ k, v }: { k: string; v?: string }) => {
   );
 };
 
-export default function ArticleScreen() {
+// Lien vers une annonce inconnue : écran « introuvable » au lieu d'un plantage.
+export default function ArticleRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return findArticle(id) ? <ArticleScreen /> : <NotFound title="Annonce introuvable" message="Cette annonce n’existe pas ou a été supprimée par son vendeur." />;
+}
+
+function ArticleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   useStore(); // se met à jour quand une offre change
   useSocial(); // se met à jour quand le prix baisse (mock)
@@ -172,7 +179,7 @@ export default function ArticleScreen() {
             <Button label={boughtByMe ? 'Suivre ma commande' : 'Voir la vente'} kind="dark" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/orders', params: { tab: boughtByMe ? 'placed' : 'received' } })} />
           ) : (
             <View style={{ flex: 1, alignItems: 'center', paddingVertical: 12 }}>
-              <Text style={{ fontWeight: '800', color: colors.grey }}>Article vendu · {eur(a.price)}</Text>
+              <Text style={{ fontWeight: '800', color: colors.grey }}>Article vendu · {eur(f.total)}</Text>
             </View>
           )
         ) : mine ? (

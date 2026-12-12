@@ -1,37 +1,31 @@
-# ANIMED — squelette de l'application
+# ANIMED
 
-Squelette mobile (iOS / Android / web) en **React Native + Expo Router + TypeScript**.
-Aucune base de données : tout fonctionne avec des **données fictives** (`src/data/mock.ts`).
-Source des règles : `ANIMED_ARCHITECTURE.docx`.
+Marketplace française de seconde main dédiée au cosplay (costumes, perruques, chaussures, accessoires, patrons) et aux commissions sur mesure.
+
+**Prototype fonctionnel de l'app** : tous les écrans et parcours existent (iOS, Android, web), le back-end est simulé en mémoire (aucune donnée enregistrée).
+
+👉 **Pour reprendre le projet, lire [`docs/PASSATION.md`](docs/PASSATION.md)** : architecture, règles métier, ce qui est simulé et comment le brancher, points connus, feuille de route.
+Sécurité et RGPD : [`docs/SECURITE.md`](docs/SECURITE.md).
 
 ## Lancer
+
 ```bash
 npm install
-npx expo start        # scanner le QR code avec Expo Go sur le téléphone
-npx expo start --web  # ou voir dans le navigateur
-npm run typecheck
+npx expo start          # scanner le QR code avec Expo Go
+npx expo start --web    # http://localhost:8081
 ```
 
-## Structure
-- `app/(tabs)/` : Accueil, Recherche, Vendre, Messages, Profil (navigation façon Vinted)
-- `app/article/[id]`, `checkout/[id]`, `member/[id]`, `chat/[id]`
-- `app/orders`, `offers`, `favorites`, `notifications`, `settings`, `auth`
-- `src/data/mock.ts` : données fictives (membres, articles, commandes)
-- `src/lib/store.ts` : magasin local des conversations, messages et offres
-- `src/components/` : composants d'interface communs (`ui.tsx`) et feuille d'offre (`OfferSheet.tsx`)
-- `src/lib/pricing.ts` : frais acheteur (10 % + 2 €, patrons 0,50 €), fourchette d'offre (60 % → prix − 0,01 €)
-- `src/theme.ts` : couleurs ANIMED (rouge #CC392B, crème, noir)
+Connexion de démo : Profil › « Continuer avec Apple ».
 
-## À brancher plus tard
-Comptes, base de données, photos, Stripe Connect (test), Mondial Relay, notifications push,
-migration du catalogue. Commissions : version 2.
+## Vérifier
 
+```bash
+npm test                # tests unitaires (Jest + jest-expo)
+npm run typecheck       # TypeScript strict
+npm run lint            # ESLint (config Expo)
+```
 
-## Offres dans la messagerie (nouveau)
-- Chaque conversation est liée à un article (une seule par article) : `src/lib/store.ts`.
-- Une offre est un message de la conversation, avec un statut : en attente, acceptée, refusée, contre-offre, annulée.
-- Acheteur : bouton « Faire une offre » dans la conversation (ou depuis la fiche article) → feuille de saisie (60 % du prix jusqu'à 0,01 € sous le prix).
-- Vendeur : Accepter / Refuser / Contre-offre directement dans la bulle.
-- Offre acceptée → bouton « Acheter à X € » → paiement au prix convenu (frais recalculés sur ce prix).
-- Le bandeau jaune « MODE DÉMO » simule la réponse de l'autre personne ; il disparaîtra avec le vrai back-end.
-- Conversations de test : c1 (acheteur, question simple), c2 (acheteur, offre en attente), c3 (vendeur, offre reçue).
+## Stack
+
+Expo SDK 58 · React Native 0.88 · React 19 · TypeScript · Expo Router · react-native-web · Jest.
+Ajouter un paquet : `npx expo install <paquet>` (voir `AGENTS.md`).

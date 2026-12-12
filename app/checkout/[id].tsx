@@ -1,4 +1,5 @@
 import { ReactNode, useRef, useState } from 'react';
+import { NotFound } from '../../src/components/ScreenStates';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { TextInput } from '../../src/components/TextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,7 +7,7 @@ import { successHaptic } from '../../src/lib/haptics';
 import { Pressable } from '../../src/components/Pressable';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { articleById } from '../../src/data/mock';
+import { articleById, findArticle } from '../../src/data/mock';
 import { Button, Photo } from '../../src/components/ui';
 import { AuthGate } from '../../src/components/AuthGate';
 import { Address, formatAddress, useAccount } from '../../src/lib/account';
@@ -567,6 +568,8 @@ function RelaySheet({ points, selected, onPick, onClose }: { points: RelayPoint[
 
 // Espace personnel : réservé aux personnes connectées.
 export default function Checkout() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  if (!findArticle(id)) return <NotFound title="Annonce introuvable" message="Cette annonce n’existe pas ou a été supprimée par son vendeur." />;
   return (
     <AuthGate icon="card-outline" title="Acheter" text="Connecte-toi pour acheter cet article.">
       <CheckoutScreen />
