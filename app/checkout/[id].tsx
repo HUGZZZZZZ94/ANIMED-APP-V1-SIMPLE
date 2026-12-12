@@ -365,8 +365,9 @@ function CheckoutScreen() {
               {showError(errors.card)}
             </View>
           )}
-          <PayOption icon="logo-apple" label="Apple Pay" selected={method === 'apple'} onPress={() => setMethod('apple')} />
-          <PayOption icon="logo-google" label="Google Pay" selected={method === 'google'} onPress={() => setMethod('google')} last />
+          {/* Portefeuille du téléphone : Apple Pay sur iPhone, Google Pay sur Android (les deux sur le web). */}
+          {Platform.OS !== 'android' && <PayOption icon="logo-apple" label="Apple Pay" selected={method === 'apple'} onPress={() => setMethod('apple')} last={Platform.OS === 'ios'} />}
+          {Platform.OS !== 'ios' && <PayOption icon="logo-google" label="Google Pay" selected={method === 'google'} onPress={() => setMethod('google')} last />}
         </Block>
 
         {/* Résumé */}

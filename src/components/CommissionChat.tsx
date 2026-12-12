@@ -77,8 +77,8 @@ export function CommissionChat({ conv }: { conv: Conversation }) {
           </Pressable>
           {incoming && request.status === 'new' && (
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label="Accepter" kind="dark" style={{ flex: 1, paddingVertical: 8 }} onPress={() => respondCommissionRequest(request.id, 'accepted')} />
-              <Button label="Refuser" kind="outline" style={{ flex: 1, paddingVertical: 8 }} onPress={() => respondCommissionRequest(request.id, 'declined')} />
+              <Button label="Accepter" kind="dark" style={{ flex: 1, paddingVertical: 8, paddingHorizontal: 6 }} onPress={() => respondCommissionRequest(request.id, 'accepted')} />
+              <Button label="Refuser" kind="outline" style={{ flex: 1, paddingVertical: 8, paddingHorizontal: 6 }} onPress={() => respondCommissionRequest(request.id, 'declined')} />
             </View>
           )}
         </View>

@@ -43,9 +43,9 @@ export function Button({ label, onPress, kind = 'primary', size = 'md', disabled
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, maxWidth: '100%' }}>
           {icon && <Ionicons name={icon} size={size === 'sm' ? 16 : 18} color={fg} />}
-          <Text style={[s.btnText, size === 'sm' && { fontSize: 14 }, { color: fg, textAlign: 'center' }]}>{label}</Text>
+          <Text style={[s.btnText, size === 'sm' && { fontSize: 14 }, { color: fg, textAlign: 'center', flexShrink: 1 }]}>{label}</Text>
         </View>
       )}
     </RNPressable>
@@ -207,7 +207,8 @@ export const Row = ({ icon, label, onPress, right }: { icon: any; label: string;
 );
 
 const s = StyleSheet.create({
-  btn: { paddingVertical: 14, minHeight: 52, justifyContent: 'center', borderRadius: radius.pill, alignItems: 'center', borderWidth: 2 },
+  // paddingHorizontal : un libellé long ne touche jamais les bords arrondis ; il passe à la ligne si besoin.
+  btn: { paddingVertical: 14, paddingHorizontal: 18, minHeight: 52, justifyContent: 'center', borderRadius: radius.pill, alignItems: 'center', borderWidth: 2 },
   btnSm: { paddingVertical: 8, minHeight: 40, paddingHorizontal: 16 },
   btnText: { fontWeight: '700', fontSize: 16 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, alignSelf: 'flex-start' },

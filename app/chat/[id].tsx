@@ -142,7 +142,7 @@ function ArticleChat() {
           {accepted && isBuyer ? (
             <Text style={{ color: colors.green, fontWeight: '800' }}>Prix réservé pour toi : {eur(accepted.amount!)} · {timeLeft(accepted)}</Text>
           ) : (
-            <Text style={{ fontWeight: '700' }}>{eur(a.price)} <Text style={{ color: colors.grey, fontWeight: '400', fontSize: 12 }}>· {eur(fees.total)} frais inclus</Text></Text>
+            <Text style={{ fontWeight: '700' }}>{eur(fees.total)} <Text style={{ color: colors.grey, fontWeight: '400', fontSize: 12 }}>frais inclus · article {eur(a.price)}</Text></Text>
           )}
           {/* Faire une offre : juste sous le prix (acheteur uniquement) */}
           {isBuyer && articleStatus !== 'sold' && (
@@ -201,9 +201,9 @@ function ArticleChat() {
         <View style={{ backgroundColor: colors.warningBg, padding: 10, gap: 6 }}>
           <Text style={{ fontSize: 12, color: colors.warningText, fontWeight: '700' }}>MODE DÉMO · réponse de {other.name} à ton offre</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="Accepte" style={{ flex: 1, paddingVertical: 8 }} onPress={() => respondOffer(conv.id, myPending.id, 'accepted', 'them')} />
-            <Button label="Refuse" kind="outline" style={{ flex: 1, paddingVertical: 8 }} onPress={() => respondOffer(conv.id, myPending.id, 'declined', 'them')} />
-            <Button label="Contre-offre" kind="outline" style={{ flex: 1, paddingVertical: 8 }} onPress={() => counterOffer(conv.id, myPending.id, round2((myPending.amount! + a.price) / 2), 'them')} />
+            <Button label="Accepte" style={{ flex: 1, paddingVertical: 8, paddingHorizontal: 6 }} onPress={() => respondOffer(conv.id, myPending.id, 'accepted', 'them')} />
+            <Button label="Refuse" kind="outline" style={{ flex: 1, paddingVertical: 8, paddingHorizontal: 6 }} onPress={() => respondOffer(conv.id, myPending.id, 'declined', 'them')} />
+            <Button label="Contre-offre" kind="outline" style={{ flex: 1, paddingVertical: 8, paddingHorizontal: 6 }} onPress={() => counterOffer(conv.id, myPending.id, round2((myPending.amount! + a.price) / 2), 'them')} />
           </View>
         </View>
       )}

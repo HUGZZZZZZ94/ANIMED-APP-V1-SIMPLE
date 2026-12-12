@@ -128,7 +128,7 @@ Suppression de compte : `src/lib/deleteAccount.ts` décrit précisément ce qui 
 | Priorité | Sujet |
 |---|---|
 | Critique (avant production) | Backend : authentification, base, paiements, logique de prix et de statut côté serveur (voir §6). |
-| Important | Vérifier la mise en page sur de vrais téléphones (des chevauchements ont été signalés sur appareil ; le web est propre). |
+| Important | Mise en page testée sur émulateur Android 16 (taille de texte normale et 130 %) : aucun chevauchement restant. **Pas encore testée sur iPhone** (nécessite Xcode) ni au-delà de l'étape 1 du formulaire Vendre (ajout de photos). |
 | Important | Environnements séparés (développement, staging, production) : `eas.json`, identifiants d'app iOS / Android, variables par environnement. |
 | Important | Web : `app.json` → `web.output: "single"` (application d'une seule page, pas de référencement des fiches). Passer en rendu statique ou serveur pour le SEO. |
 | Important | Tâches serveur (avis automatique à 48 h, synchronisation des colis) aujourd'hui lancées depuis l'écran Commandes. |

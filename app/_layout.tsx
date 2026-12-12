@@ -58,7 +58,7 @@ export default function RootLayout() {
         <Stack.Screen name="commission-requests" options={{ title: 'Demandes de commission' }} />
         <Stack.Screen name="commission-request/[id]" options={{ title: 'Demande de commission' }} />
         <Stack.Screen name="my-blog" options={{ title: 'Mon blog' }} />
-        <Stack.Screen name="orders" options={{ title: 'Historique de ventes et achats' }} />
+        <Stack.Screen name="orders" options={{ title: 'Ventes et achats' }} />
         <Stack.Screen name="offers" options={{ title: 'Mes offres' }} />
         <Stack.Screen name="favorites" options={{ title: 'Mes favoris' }} />
         <Stack.Screen name="preferences" options={{ title: 'Personnaliser mes recherches' }} />
