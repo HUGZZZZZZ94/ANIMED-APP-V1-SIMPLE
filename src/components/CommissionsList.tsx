@@ -13,7 +13,7 @@ import { colors, radius } from '../theme';
 
 // « Commissions » : les commissions proposées (une carte par service, en grille comme les articles),
 // avec recherche, filtres et tris. Toucher une carte ouvre la fiche commission.
-// Affiché dans l'onglet Commissions et dans Découvrir › Commissions.
+// Affiché sur l'écran /commissions (app/commissions.tsx), ouvert depuis Découvrir et l'Accueil.
 
 type Sort = 'rating' | 'price' | 'delay' | 'active';
 const SORTS: { key: Sort; label: string }[] = [

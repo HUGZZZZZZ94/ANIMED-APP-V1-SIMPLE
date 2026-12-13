@@ -52,6 +52,51 @@ docs/                   Ce document, SECURITE.md
 
 Règle : seuls les écrans vont dans `app/` (tout fichier y devient une route). Les tests sont dans `src/lib/__tests__/`.
 
+### Fonctionnement en couches
+
+Chaque couche n'utilise que celles du dessous : **écrans** (`app/`) → **composants** (`src/components/`) → **logique et stores** (`src/lib/`) → **données** (`src/data/`).
+
+- **Navigation** : `app/_layout.tsx` (pile racine : polices, barre du bas des écrans empilés, confirmations, gestion d'erreurs) ; `app/(tabs)/_layout.tsx` (5 onglets) ; `app/(tabs)/discover/_layout.tsx` (pile de Découvrir, liste des catégories toujours en dessous grâce à `anchor`).
+- **Stores** : un fichier par domaine dans `src/lib/`, même modèle partout — un état en mémoire, des actions qui le modifient, un hook `useXxx()` (via `useSyncExternalStore`) qui met à jour les écrans abonnés. Aucune librairie d'état.
+- **Règles métier** écrites une seule fois (`pricing.ts`, `orders.ts`…) : les écrans ne recalculent jamais un prix ou un statut.
+- **Transverse** : `theme.ts` (visuel), `security.ts` (règles de sécurité), `TextInput` (longueur maximale), `ScreenStates` + `ErrorBoundary` (erreurs et liens morts).
+
+### Catalogue des composants (`src/components/`)
+
+| Domaine | Fichier | Rôle |
+|---|---|---|
+| Base | `ui.tsx` | `Button`, `Badge`, `Photo`, `ArticleCard`, `ArticleCarousel`, `SellerRow` (« Vendu par »), `SectionHeader`, `LikeButton`, `MiniAvatar`, `HomeFallback` (bouton Accueil sur lien direct) |
+| | `Pressable.tsx` | Zone touchable avec fondu au toucher (remplace celle de React Native) |
+| | `TextInput.tsx` | Champ de saisie avec longueur maximale par défaut (remplace celui de React Native) |
+| | `Switch.tsx` | Interrupteur aux couleurs ANIMED |
+| | `BottomSheet.tsx` | Feuille montant du bas (fenêtre centrée sur grand écran) |
+| | `ToastView.tsx` | Confirmation au-dessus de la barre du bas |
+| | `SwipeToDelete.tsx` | Ligne à glisser pour supprimer |
+| | `ScreenStates.tsx` | `ScreenError` (erreur inattendue) et `NotFound` (contenu introuvable) |
+| Navigation | `TabBarFooter.tsx` | Barre d'onglets, dessinée une fois pour les onglets et les écrans empilés |
+| Formulaires | `FormValidation.tsx` | Champs obligatoires vides en rouge, défilement vers le premier |
+| | `SelectField.tsx` | Liste déroulante simple ou multiple, avec ajout de valeur |
+| Photos | `PhotoPicker.tsx` | Choix dans la galerie, rangée de photos en lecture seule |
+| | `ListingPhotos.tsx` | Photos d'une annonce, triables par appui long |
+| | `PhotoGallery.tsx` | Galerie de la fiche article |
+| Catalogue | `CategoryBadge.tsx` | Icônes des 6 catégories |
+| | `CreatorSeal.tsx` | Sceau et badge « Créateur ANIMED » |
+| Connexion | `AuthGate.tsx` | Écran protégé : boutons Apple / Google / e-mail si non connecté |
+| Messagerie | `ChatComposer.tsx` | Bulle de texte, zone de saisie, alerte anti-arnaque |
+| | `ChatMedia.tsx` | Envoi et affichage des photos / vidéos |
+| | `OfferSheet.tsx` | Saisie d'une offre ou contre-offre |
+| | `NotificationsList.tsx` | Notifications (baisse de prix, vendu, nouvel article) |
+| Commandes | `OrderSheets.tsx` | « Tout est OK » (évaluation) et litige |
+| | `TrackingPanel.tsx` | Suivi Mondial Relay |
+| | `PublishSheet.tsx` | Publication d'une annonce puis confirmation |
+| Commissions | `CommissionCard.tsx` | Carte d'un service |
+| | `CommissionsList.tsx` | Grille avec recherche, filtres, tris (écran `/commissions`) |
+| | `CommissionChat.tsx` | Conversation d'une demande de commission |
+| Profil | `ProfileHeader.tsx` | Bannière et photo ronde |
+| | `BlogPostCard.tsx` | Publication du blog |
+| | `SharePreviewSheet.tsx` | Aperçu avant partage d'un profil |
+| Divers | `InfoPageView.tsx` | Page d'information à rubriques dépliables |
+
 ## 4. Parcours fonctionnels et fichiers concernés
 
 | Parcours | Écrans | Logique |
