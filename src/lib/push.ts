@@ -8,7 +8,7 @@
 // du membre : registerDevice() les lui transmet. En démo, les événements simulés déclenchent une
 // notification locale, filtrée de la même façon par les préférences.
 import { useSyncExternalStore } from 'react';
-import { apiFetch, apiUrl } from './security';
+import { apiFetch, apiUrl, isInternalPath } from './security';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
@@ -110,7 +110,7 @@ export async function notify(category: PushCategory, title: string, body: string
   if (web) {
     if (!webSupported() || Notification.permission !== 'granted') return;
     const n = new Notification(title, { body, tag: `${category}-${Date.now()}` });
-    n.onclick = () => { window.focus(); if (url) void import('expo-router').then(({ router }) => router.push(url as never)); n.close(); };
+    n.onclick = () => { window.focus(); if (isInternalPath(url)) void import('expo-router').then(({ router }) => router.push(url as never)); n.close(); };
     return;
   }
   if (state.permission !== 'granted') return;

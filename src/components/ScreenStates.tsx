@@ -28,12 +28,12 @@ export function ScreenError({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-// Contenu introuvable (identifiant inconnu dans le lien).
-export function NotFound({ title, message }: { title: string; message: string }) {
+// Contenu introuvable (identifiant inconnu dans le lien), ou accès refusé (`denied`).
+export function NotFound({ title, message, denied }: { title: string; message: string; denied?: boolean }) {
   return (
     <>
-      <Stack.Screen options={{ title: 'Introuvable' }} />
-      <StateView icon="search-outline" title={title} message={message}>
+      <Stack.Screen options={{ title: denied ? 'Accès refusé' : 'Introuvable' }} />
+      <StateView icon={denied ? 'lock-closed-outline' : 'search-outline'} title={title} message={message}>
         <Button label="Retour à l’accueil" onPress={() => router.navigate('/')} />
       </StateView>
     </>

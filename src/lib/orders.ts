@@ -61,17 +61,25 @@ export function formatTimeLeft(ms: number) {
 }
 
 // « Tout est OK » : la commande est finalisée et l'acheteur évalue le vendeur.
-export function confirmOrder(orderId: string, rating: number, text: string) {
+// Seul l'acheteur d'une commande livrée (délai de 48 h en cours) peut confirmer, évaluer ou déclarer un litige.
+// ⚠️ Avec le back-end, ces contrôles sont faits par le SERVEUR.
+const awaitingMyAnswer = (o: Order | undefined): o is Order => !!o && o.kind === 'placed' && timeLeftToConfirm(o) !== null;
+
+export function confirmOrder(orderId: string, rating: number, text: string): boolean {
   const o = state.orders.find((x) => x.id === orderId);
-  if (!o) return;
-  set(withReview(state, o, rating, text.trim() || 'Tout est OK, merci !', false, Date.now()));
+  if (!awaitingMyAnswer(o) || !Number.isInteger(rating) || rating < 1 || rating > 5) return false;
+  set(withReview(state, o, rating, text.trim().slice(0, 1000) || 'Tout est OK, merci !', false, Date.now()));
   toast('Merci ! Ton évaluation est publiée', 'star');
+  return true;
 }
 
 // Litige : bloque l'évaluation automatique (traitement par l'équipe ANIMED, à définir).
-export function openDispute(orderId: string, reason: string) {
-  set({ ...state, orders: state.orders.map((o) => (o.id === orderId ? { ...o, status: 'Litige en cours', disputeReason: reason } : o)) });
+export function openDispute(orderId: string, reason: string): boolean {
+  if (!awaitingMyAnswer(state.orders.find((x) => x.id === orderId)) || !reason.trim()) return false;
+  const disputeReason = reason.trim().slice(0, 1000);
+  set({ ...state, orders: state.orders.map((o) => (o.id === orderId ? { ...o, status: 'Litige en cours', disputeReason } : o)) });
   toast('Litige déclaré : l’équipe ANIMED revient vers toi', 'alert-circle');
+  return true;
 }
 
 // Évaluations automatiques : commandes livrées depuis plus de 48 h sans réponse.
@@ -110,7 +118,8 @@ export const DOWNLOAD_STATUS = 'À télécharger';
 export const downloadsLeft = (o: Order, file: string) => Math.max(0, MAX_DOWNLOADS - (o.downloads?.[file] ?? 0));
 export function downloadFile(orderId: string, file: string): boolean {
   const o = state.orders.find((x) => x.id === orderId);
-  if (!o || o.delivery !== 'digital' || o.status === 'Annulée') return false;
+  // Seul l'acheteur (commande « placed ») télécharge. ⚠️ Serveur : vérifier aussi que le fichier appartient au patron acheté (lien signé, court).
+  if (!o || o.kind !== 'placed' || o.delivery !== 'digital' || o.status === 'Annulée') return false;
   const left = downloadsLeft(o, file);
   if (left === 0) {
     toast('Limite de 3 téléchargements atteinte pour ce fichier', 'lock-closed-outline');

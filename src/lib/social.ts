@@ -11,6 +11,7 @@ import { Article, Member, articleById, articles, deletedArticles, memberById } f
 import { round2 } from './pricing';
 import { toast } from './toast';
 import { notify } from './push';
+import { currentUser } from './auth';
 
 export type NotifKind = 'priceDrop' | 'newArticle' | 'sold' | 'commissionRequest' | 'commissionReply';
 export type Notif = {
@@ -141,19 +142,28 @@ export function demoNewArticle(): string | null {
 export const followerCount = (m: Member, followed: string[]) =>
   m.followers - (INITIAL_FOLLOWED.includes(m.id) ? 1 : 0) + (followed.includes(m.id) ? 1 : 0);
 
-// Modifier une de mes annonces (mock : l'article est modifié directement).
+// Seul le vendeur connecté peut modifier ou supprimer son annonce.
+// ⚠️ Avec le back-end, ce contrôle est fait par le SERVEUR (règle d'accès sur la table des annonces).
+const isMyArticle = (id: string) => {
+  const me = currentUser()?.memberId;
+  return !!me && articles.some((a) => a.id === id && a.sellerId === me);
+};
+
+// Modifier une de mes annonces (mock : l'article est modifié directement). Renvoie false si refusé.
 // Une baisse de prix passe par reportPriceDrop pour prévenir les membres qui l'ont likée.
-export function updateArticle(id: string, patch: Partial<Omit<Article, 'id' | 'sellerId'>>) {
+export function updateArticle(id: string, patch: Partial<Omit<Article, 'id' | 'sellerId'>>): boolean {
+  if (!isMyArticle(id)) return false;
   const a = articleById(id);
   if (patch.price !== undefined && patch.price < a.price) reportPriceDrop(id, patch.price);
   Object.assign(a, patch);
   set({ ...state });
+  return true;
 }
 
 // Supprimer une de mes annonces : elle quitte le catalogue et les favoris.
 export function deleteArticle(id: string) {
+  if (!isMyArticle(id)) return;
   const i = articles.findIndex((a) => a.id === id);
-  if (i < 0) return;
   deletedArticles.push(...articles.splice(i, 1));
   set({ ...state, liked: state.liked.filter((x) => x !== id) });
   toast('Annonce supprimée', 'trash-outline');

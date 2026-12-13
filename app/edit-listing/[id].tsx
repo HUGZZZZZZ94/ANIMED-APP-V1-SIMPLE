@@ -13,7 +13,7 @@ import { Button } from '../../src/components/ui';
 import { SelectField } from '../../src/components/SelectField';
 import { AuthGate } from '../../src/components/AuthGate';
 import { useAuth } from '../../src/lib/auth';
-import { buyerFees, eur } from '../../src/lib/pricing';
+import { buyerFees, eur, parsePrice } from '../../src/lib/pricing';
 import { CONDITIONS } from '../../src/lib/listingOptions';
 import { updateArticle } from '../../src/lib/social';
 import { colors } from '../../src/theme';
@@ -24,7 +24,6 @@ const input = { backgroundColor: colors.white, borderRadius: 12, padding: 12, bo
 // Les caractéristiques propres à la catégorie (tailles, matériaux…) ne sont pas encore modifiables ici.
 function EditListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const user = useAuth()!;
   const a = articleById(id);
   const initialPhotos = articlePhotos(a);
   const [photos, setPhotos] = useState<Pic[]>(() => initialPhotos.map((uri) => ({ uri })));
@@ -40,19 +39,17 @@ function EditListingScreen() {
   const dirty = photosChanged || title !== a.title || price !== String(a.price).replace('.', ',') || condition !== a.condition || licence !== a.licence
     || character !== (a.character ?? '') || description !== a.description;
   const allowLeave = useConfirmLeave(dirty);
-  const p = parseFloat(price.replace(',', '.')) || 0;
+  const p = parsePrice(price); // 0 si la saisie est invalide (négatif, hors 1–10 000 €…)
   const digital = a.category === 'Patrons';
 
-  if (a.sellerId !== user.memberId) {
-    return <Text style={{ padding: 24, textAlign: 'center', color: colors.grey }}>Tu ne peux modifier que tes propres annonces.</Text>;
-  }
-
   const save = () => {
-    const missing = [!photos.length && 'au moins une photo', !title.trim() && 'titre', !p && 'prix', !description.trim() && 'description', !licence && 'licence / univers'].filter(Boolean);
+    const missing = [!photos.length && 'au moins une photo', !title.trim() && 'titre', !p && 'prix (entre 1 € et 10 000 €)', !description.trim() && 'description', !licence && 'licence / univers'].filter(Boolean);
     if (missing.length) return showAlert('Champs manquants', `À compléter : ${missing.join(', ')}.`);
     const drop = p < a.price;
     const uris = photos.flatMap((x) => (x.uri ? [x.uri] : []));
-    updateArticle(a.id, { image: uris[0], images: uris, title: title.trim(), price: p, condition, licence, character: character.trim() || undefined, description: description.trim() });
+    if (!updateArticle(a.id, { image: uris[0], images: uris, title: title.trim(), price: p, condition, licence, character: character.trim() || undefined, description: description.trim() })) {
+      return showAlert('Modification impossible', 'Tu ne peux modifier que tes propres annonces.');
+    }
     allowLeave();
     router.back();
     toast(drop ? 'Annonce modifiée : les membres qui l’ont likée sont prévenus de la baisse' : 'Annonce modifiée', 'create');
@@ -92,12 +89,21 @@ function EditListingScreen() {
   );
 }
 
+// Adresse saisie à la main vers l'annonce d'un autre membre : refusé (contrôle refait dans updateArticle).
+function OwnerOnly({ id }: { id: string }) {
+  const user = useAuth()!;
+  if (articleById(id).sellerId !== user.memberId) {
+    return <NotFound denied title="Cette annonce n’est pas la tienne" message="Tu ne peux modifier que tes propres annonces." />;
+  }
+  return <EditListingScreen />;
+}
+
 export default function EditListing() {
   const { id } = useLocalSearchParams<{ id: string }>();
   if (!findArticle(id)) return <NotFound title="Annonce introuvable" message="Cette annonce n’existe pas ou a été supprimée par son vendeur." />;
   return (
     <AuthGate icon="create-outline" title="Modifier une annonce" text="Connecte-toi pour modifier tes annonces.">
-      <EditListingScreen />
+      <OwnerOnly id={id} />
     </AuthGate>
   );
 }

@@ -13,11 +13,11 @@ import { AuthGate } from '../../src/components/AuthGate';
 import { Address, formatAddress, useAccount } from '../../src/lib/account';
 import { useAuth } from '../../src/lib/auth';
 import { useAvailability } from '../../src/lib/availability';
-import { placeOrder } from '../../src/lib/orders';
-import { buyerFees, eur } from '../../src/lib/pricing';
+import { normalizePromo, promoLabel, purchaseBlocker, quoteOrder, submitOrder } from '../../src/lib/checkout';
+import { showAlert } from '../../src/lib/dialog';
+import { eur } from '../../src/lib/pricing';
 import { RelayPoint, relayPointsNear } from '../../src/lib/relay';
-import { shippingFor } from '../../src/lib/shipping';
-import { agreedPriceFor, useStore } from '../../src/lib/store';
+import { useStore } from '../../src/lib/store';
 import { colors, radius, fonts } from '../../src/theme';
 
 type PayMethod = 'card' | 'apple' | 'google';
@@ -53,10 +53,6 @@ function expiryOk(exp: string) {
 }
 // Codes promo de démonstration (à remplacer par la vérification côté serveur).
 // La réduction s'applique au prix de l'article uniquement (pas aux frais ni à la livraison).
-const PROMO_CODES: Record<string, { label: string; discount: (price: number) => number }> = {
-  BIENVENUE10: { label: '-10 % sur l’article', discount: (p) => Math.round(p * 10) / 100 },
-  ANIMED5: { label: '-5 € sur l’article', discount: (p) => Math.min(5, p) },
-};
 
 
 // Écran d'achat, dans l'ordre :
@@ -71,21 +67,18 @@ function CheckoutScreen() {
   const account = useAccount();
   const a = articleById(id);
   const sold = useAvailability(a.id).status === 'sold'; // déjà acheté : plus de paiement possible
-  const agreed = agreedPriceFor(id)?.amount ?? a.price; // prix convenu : réservé à cet acheteur pendant 48 h
-  const f = buyerFees(agreed, a.category);
-  const digital = a.category === 'Patrons';
-  // Livraison : point relais Mondial Relay (patrons : fichier à télécharger, sans frais de port).
-  const shipping = digital ? 0 : shippingFor(a.weight);
   const [promoInput, setPromoInput] = useState('');
   const [promo, setPromo] = useState<string | null>(null);
   const [promoError, setPromoError] = useState('');
-  const discount = promo ? PROMO_CODES[promo].discount(agreed) : 0;
-  const subtotal = Math.round((f.total - discount) * 100) / 100; // article + frais - réduction
-  const total = Math.round((subtotal + shipping) * 100) / 100;
+  // Montant calculé par la logique d'achat (src/lib/checkout.ts), jamais par l'écran :
+  // prix convenu éventuel (offre acceptée), frais acheteur, code promo, livraison Mondial Relay (patrons : aucune).
+  const q = quoteOrder(id, promo);
+  const { agreed, discount, subtotal, shipping, total, digital } = q;
+  const blocker = purchaseBlocker(id, user.memberId); // ma propre annonce ou article déjà vendu
   const applyPromo = () => {
     const code = promoInput.trim().toUpperCase();
     if (!code) return;
-    if (PROMO_CODES[code]) { setPromo(code); setPromoError(''); setPromoInput(''); }
+    if (promoLabel(code)) { setPromo(normalizePromo(code)); setPromoError(''); setPromoInput(''); }
     else setPromoError('Ce code promo n’est pas valide.');
   };
 
@@ -133,9 +126,11 @@ function CheckoutScreen() {
     }
     setPaying(true);
     setTimeout(() => { // simulation du paiement
-      setOrderId(placeOrder(a.id, a.sellerId, total, digital ? 'digital' : 'relay'));
-      successHaptic();
+      const result = submitOrder(a.id, user.memberId, promo); // contrôles refaits, montant recalculé
       setPaying(false);
+      if ('error' in result) { showAlert('Achat impossible', result.error); return; }
+      setOrderId(result.orderId);
+      successHaptic();
     }, 1500);
   };
 
@@ -162,6 +157,17 @@ function CheckoutScreen() {
         />
         <Button label="Continuer mes achats" kind="outline" onPress={() => router.navigate('/')} style={{ alignSelf: 'stretch' }} />
         <Text style={{ color: colors.grey, fontSize: 12, marginTop: 6 }}>Maquette : aucun paiement réel n’a été effectué.</Text>
+      </View>
+    );
+  }
+
+  // Ma propre annonce (lien saisi à la main) : achat refusé.
+  if (blocker && a.sellerId === user.memberId) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.cream, padding: 24, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+        <Ionicons name="hand-left-outline" size={48} color={colors.grey} />
+        <Text style={{ fontWeight: '800', fontSize: 18, textAlign: 'center' }}>{blocker}</Text>
+        <Button label="Retour" kind="outline" onPress={() => router.back()} style={{ marginTop: 10, paddingHorizontal: 32 }} />
       </View>
     );
   }
@@ -314,7 +320,7 @@ function CheckoutScreen() {
                 <Text style={{ fontWeight: '800' }}>Mondial Relay · Point relais</Text>
                 <Text style={{ color: colors.grey, fontSize: 12 }}>Livraison estimée en 3 à 5 jours ouvrés</Text>
               </View>
-              <Text style={{ fontWeight: '800' }}>{eur(shippingFor(a.weight))}</Text>
+              <Text style={{ fontWeight: '800' }}>{eur(shipping)}</Text>
             </View>
 
               <>
@@ -390,7 +396,7 @@ function CheckoutScreen() {
           {promo ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: colors.successBg, marginBottom: 10 }}>
               <Ionicons name="pricetag" size={18} color={colors.green} />
-              <Text style={{ flex: 1, color: colors.green, fontWeight: '800' }}>{promo} · {PROMO_CODES[promo].label}</Text>
+              <Text style={{ flex: 1, color: colors.green, fontWeight: '800' }}>{promo} · {promoLabel(promo)}</Text>
               <Pressable onPress={() => setPromo(null)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Retirer le code promo">
                 <Ionicons name="close-circle" size={20} color={colors.green} />
               </Pressable>
@@ -421,8 +427,8 @@ function CheckoutScreen() {
           )}
 
           <Line k={agreed !== a.price ? `Article (offre acceptée, au lieu de ${eur(a.price)})` : 'Article'} v={eur(agreed)} />
-          <Line k="Frais de protection (10 %)" v={eur(f.protection)} />
-          <Line k="Frais fixes" v={eur(f.fixed)} />
+          <Line k="Frais de protection (10 %)" v={eur(q.protection)} />
+          <Line k="Frais fixes" v={eur(q.fixed)} />
           {discount > 0 ? <Line k={`Code promo ${promo}`} v={`- ${eur(discount)}`} /> : null}
           <View style={{ height: 1, backgroundColor: colors.line, marginVertical: 6 }} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>

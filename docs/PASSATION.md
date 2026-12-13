@@ -157,7 +157,7 @@ Tables suggérées : `members`, `articles` (+ `article_photos`), `likes`, `follo
 
 ## 7. Sécurité et RGPD
 
-Voir `docs/SECURITE.md` : protections déjà en place côté app (mots de passe CNIL, limites de saisie, anti-arnaque dans la messagerie, tailles de fichiers, appels HTTPS, liens de notification vérifiés) et liste des protections **à faire côté serveur avant la mise en ligne**.
+Voir `docs/SECURITE.md` : protections déjà en place côté app (mots de passe CNIL, limites de saisie, anti-arnaque dans la messagerie, tailles de fichiers, appels HTTPS, liens de notification vérifiés) et liste des protections **à faire côté serveur avant la mise en ligne**. Audit détaillé du front-end, vulnérabilités, correctifs serveur et configuration Infomaniak : `docs/AUDIT-SECURITE-FRONT.md`.
 
 Suppression de compte : `src/lib/deleteAccount.ts` décrit précisément ce qui est effacé et ce qui est conservé (et pourquoi). La fonction serveur devra reproduire ces étapes dans la base et le stockage.
 

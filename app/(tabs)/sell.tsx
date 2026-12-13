@@ -9,7 +9,7 @@ import { Button, Photo } from '../../src/components/ui';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { MultiSelectField, SelectField } from '../../src/components/SelectField';
-import { buyerFees, Category, eur } from '../../src/lib/pricing';
+import { buyerFees, Category, eur, parsePrice } from '../../src/lib/pricing';
 import { ACCESSORY, CONDITIONS, FABRICATION, LEFTOVER_TYPES, GENDERS, MATERIALS, PATTERN, PATTERN_MIME, SHOE_SIZES, SHOES, WIG, wigLengthBracket } from '../../src/lib/listingOptions';
 import { WEIGHT_BRACKETS } from '../../src/lib/shipping';
 import { colors, fonts } from '../../src/theme';
@@ -256,7 +256,7 @@ function SellScreen({ draft }: { draft?: Draft }) {
   };
   const v = (k: string) => vals[k] ?? '';
   const setV = (k: string) => (t: string) => setVals((s) => ({ ...s, [k]: t }));
-  const p = parseFloat(price.replace(',', '.')) || 0;
+  const p = parsePrice(price); // 0 si la saisie est invalide (négatif, hors 1–10 000 €…)
   const digital = cat === 'Patrons'; // patrons : fichiers, pas de colis
   // Champs facultatifs de la catégorie (section « Ajouter plus de détails ») : combien sont déjà remplis.
   const OPTIONAL_KEYS: Record<Category, string[]> = {
@@ -403,7 +403,7 @@ function SellScreen({ draft }: { draft?: Draft }) {
       if (hasShoes && !v('shoeSize')) missing.push('pointure');
     }
     if (!desc.trim()) missing.push('description');
-    if (!p) priceStep.push('prix');
+    if (!p) priceStep.push('prix (entre 1 € et 10 000 €)');
     if (!digital && !weight) priceStep.push('poids du colis');
     if (!digital && !cert('possession')) priceStep.push(CERTS.possession.missing);
     if (!digital && !cert('parcel')) priceStep.push(CERTS.parcel.missing);
